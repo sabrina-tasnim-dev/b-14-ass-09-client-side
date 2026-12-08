@@ -55,7 +55,9 @@ function CategoryCard({ category }) {
   return (
     <Link
       href={`/services?category=${category.value}`}
-      className="group flex flex-col rounded-2xl border border-line bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-teal hover:shadow-lg hover:shadow-teal/10 focus-visible:-translate-y-1 focus-visible:border-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 sm:p-6"
+      className="group flex flex-col rounded-2xl border border-line bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-1
+       hover:border-teal hover:shadow-lg hover:shadow-teal/10 focus-visible:-translate-y-1 focus-visible:border-teal 
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 sm:p-6"
     >
       <span className="flex size-10 items-center justify-center rounded-xl bg-teal-light text-teal transition duration-200 group-hover:bg-teal group-hover:text-white sm:size-12">
         <Icon className="size-5 sm:size-6" aria-hidden="true" />
@@ -84,7 +86,7 @@ export default function PopularCategories() {
     <section className="py-12 sm:py-14 lg:py-16">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal">
+          <p className="text-xl font-semibold uppercase tracking-widest text-teal">
             Our Services
           </p>
           <h2 className="mt-3 font-heading text-2xl font-bold tracking-tight text-navy sm:text-3xl lg:text-4xl">
@@ -96,7 +98,7 @@ export default function PopularCategories() {
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3">
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 h-full">
           {categories.map((category) => (
             <CategoryCard key={category.value} category={category} />
           ))}
