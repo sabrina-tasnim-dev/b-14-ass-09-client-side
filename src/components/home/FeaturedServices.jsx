@@ -8,7 +8,7 @@ import featuredServices from "@/data/featured-services";
 function ServiceCard({ service }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-teal hover:shadow-lg hover:shadow-teal/10">
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+      <div className="relative aspect-4/3 w-full overflow-hidden">
         <Image
           src={service.image}
           alt={service.imageAlt}
