@@ -144,7 +144,7 @@ export default function Footer() {
 
       {/* Bottom bar */}
       <div className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-2 px-4 py-6 text-center sm:flex-row sm:justify-between sm:px-6 sm:text-left">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4 py-6 text-center sm:px-6">
           <p className="text-sm text-ash">
             © 2026 FixMate. All rights reserved.
           </p>
