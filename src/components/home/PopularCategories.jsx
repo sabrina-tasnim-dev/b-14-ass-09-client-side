@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 
 // Category values are URL-friendly and match the /services?category=... links.
-const categories = [
+// Exported so the Footer can reuse the same category links.
+export const categories = [
   {
     name: "Air Conditioning",
     value: "air-conditioning",

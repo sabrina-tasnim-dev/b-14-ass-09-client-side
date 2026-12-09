@@ -1,11 +1,26 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "cn";
 
 const SWIPE_THRESHOLD_PX = 50;
+
+function SlideHeading({ title, accent }) {
+  if (!accent || !title.includes(accent)) return title;
+
+  const [before, after] = title.split(accent);
+
+  return (
+    <>
+      {before}
+      <span className="text-orange">{accent}</span>
+      {after}
+    </>
+  );
+}
 
 export default function ImageSlider({
   images,
@@ -70,7 +85,7 @@ export default function ImageSlider({
       className={cn("w-full", className)}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Repair service photos"
+      aria-label="FixMate repair services"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -84,11 +99,12 @@ export default function ImageSlider({
       onKeyDown={handleKeyDown}
     >
       <div className="relative overflow-hidden rounded-2xl border border-line bg-navy/5 shadow-xl shadow-navy/10">
-        <div className="relative aspect-[16/7] w-full">
+        <div className="relative aspect-[4/5] w-full sm:aspect-[16/9] lg:aspect-[16/7]">
           {images.map((image, imageIndex) => (
             <div
               key={image.src}
               aria-hidden={imageIndex !== index}
+              inert={imageIndex !== index}
               className={cn(
                 "absolute inset-0 transition-opacity ease-in-out",
                 reducedMotion
@@ -106,6 +122,39 @@ export default function ImageSlider({
                 preload={imageIndex === 0}
                 loading={imageIndex === 0 ? "eager" : "lazy"}
               />
+
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-navy/95 via-navy/70 to-navy/10"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/50 to-transparent sm:hidden"
+              />
+
+              {image.title && (
+                <div className="absolute inset-0 flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-14">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-teal-light sm:text-sm">
+                    FixMate Home Services
+                  </p>
+
+                  <h2 className="mt-3 max-w-xl font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                    <SlideHeading title={image.title} accent={image.accent} />
+                  </h2>
+
+                  <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80 sm:text-base lg:max-w-lg lg:text-lg">
+                    {image.description}
+                  </p>
+
+                  <Link
+                    href={image.href}
+                    className="mt-5 inline-flex w-fit items-center gap-2 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-light focus-visible:ring-offset-2"
+                  >
+                    {image.cta}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -116,7 +165,7 @@ export default function ImageSlider({
               type="button"
               aria-label="Previous slide"
               onClick={() => goTo(index - 1)}
-              className="absolute left-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-navy/55 p-2 text-white transition hover:bg-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70 sm:block"
+              className="absolute bottom-4 right-16 hidden rounded-full bg-navy/55 p-2 text-white transition hover:bg-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70 sm:block"
             >
               <ChevronLeft aria-hidden="true" className="size-5" />
             </button>
@@ -124,7 +173,7 @@ export default function ImageSlider({
               type="button"
               aria-label="Next slide"
               onClick={() => goTo(index + 1)}
-              className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-navy/55 p-2 text-white transition hover:bg-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70 sm:block"
+              className="absolute bottom-4 right-4 hidden rounded-full bg-navy/55 p-2 text-white transition hover:bg-navy/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70 sm:block"
             >
               <ChevronRight aria-hidden="true" className="size-5" />
             </button>

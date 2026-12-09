@@ -61,10 +61,10 @@ return (
   <section className="py-12 sm:py-14 lg:py-16">
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
 
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
 
         {/* Left: heading above the image */}
-        <div>
+        <div className="flex flex-col">
           <p className="text-xl font-semibold uppercase tracking-widest text-teal">
             Why FixMate
           </p>
@@ -73,7 +73,7 @@ return (
             Why Choose FixMate for Your Home Repairs?
           </h2>
 
-          <div className="relative mt-6 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line shadow-xl shadow-navy/10">
+          <div className="relative mt-6 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line shadow-xl shadow-navy/10 lg:aspect-auto lg:min-h-[280px] lg:flex-1">
             <Image
               src="/why-choose/technician-repair.jpg"
               alt="Technician repairing an air conditioning unit"
@@ -85,14 +85,14 @@ return (
         </div>
 
         {/* Right: description and benefits */}
-        <div>
+        <div className="flex flex-col">
           <p className="text-base leading-relaxed text-ash sm:text-lg">
             We make finding and booking repair services easier with a simple
             process, transparent service information and convenient booking
             management.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1">
             {benefits.map((benefit) => (
               <BenefitItem
                 key={benefit.number}

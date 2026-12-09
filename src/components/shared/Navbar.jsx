@@ -29,6 +29,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import Logo from "@/components/shared/Logo"
 import { useAuth } from "@/hooks/useAuth"
 
 const navLinks = [
@@ -51,23 +52,6 @@ function dashboardHref(role) {
 function isActive(pathname, href) {
   if (href === "/") return pathname === "/"
   return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-function Brand() {
-  return (
-    <Link
-      href="/"
-      className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70"
-      aria-label="FixMate home"
-    >
-      <span className="flex size-9 items-center justify-center rounded-lg bg-teal text-white">
-        <Wrench className="size-5" aria-hidden="true" />
-      </span>
-      <span className="text-lg font-semibold tracking-tight text-white">
-        FixMate
-      </span>
-    </Link>
-  )
 }
 
 function DesktopNavLink({ label, href, pathname }) {
@@ -344,7 +328,7 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-navy">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Brand />
+        <Logo />
 
         <nav
           className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex"
