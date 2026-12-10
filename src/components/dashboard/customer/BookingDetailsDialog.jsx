@@ -16,7 +16,7 @@ import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
 
 function DetailGroup({ title, children }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-4">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4">
       <h3 className="text-xs font-semibold uppercase tracking-widest text-ash">
         {title}
       </h3>
@@ -28,8 +28,10 @@ function DetailGroup({ title, children }) {
 function DetailRow({ label, value }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1 text-sm">
-      <dt className="shrink-0 text-ash">{label}</dt>
-      <dd className="text-right font-medium text-navy">{value}</dd>
+      <dt className="shrink-0 pr-1 text-ash">{label}</dt>
+      <dd className="min-w-0 break-words break-all text-right font-medium text-navy">
+        {value}
+      </dd>
     </div>
   )
 }
@@ -39,7 +41,10 @@ export default function BookingDetailsDialog({ booking, onClose }) {
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <DialogContent aria-label="Booking details">
+      <DialogContent
+        aria-label="Booking details"
+        className="overflow-x-hidden"
+      >
         <DialogHeader>
           <DialogTitle>Booking Details</DialogTitle>
           <DialogDescription>
@@ -111,7 +116,7 @@ export default function BookingDetailsDialog({ booking, onClose }) {
             <dl>
               <DetailRow label="Address" value={booking.address} />
             </dl>
-            <p className="mt-2 text-sm leading-relaxed text-navy">
+            <p className="mt-2 break-words text-sm leading-relaxed text-navy">
               {booking.problemDescription}
             </p>
           </DetailGroup>
