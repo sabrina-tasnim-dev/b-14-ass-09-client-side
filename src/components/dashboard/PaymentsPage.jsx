@@ -1,0 +1,152 @@
+import Link from "next/link"
+import { LayoutGrid, Receipt } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { PaymentStatusBadge } from "@/components/dashboard/StatusBadge"
+import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
+
+function TransactionId({ transactionId }) {
+  return (
+    <span
+      title={transactionId}
+      className="inline-block max-w-36 truncate rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs text-navy"
+    >
+      {transactionId}
+    </span>
+  )
+}
+
+function PaymentsTable({ payments }) {
+  return (
+    <div className="hidden overflow-x-auto md:block">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-line text-xs font-medium uppercase tracking-wide text-ash">
+            <th className="px-5 py-3">Service</th>
+            <th className="px-5 py-3">Technician</th>
+            <th className="px-5 py-3">Amount</th>
+            <th className="px-5 py-3">Transaction ID</th>
+            <th className="px-5 py-3">Payment Date</th>
+            <th className="px-5 py-3">Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {payments.map((payment) => (
+            <tr key={payment.id} className="hover:bg-surface">
+              <td className="px-5 py-4 font-medium text-navy">
+                {payment.serviceTitle}
+              </td>
+              <td className="px-5 py-4 text-ash">{payment.technicianName}</td>
+              <td className="px-5 py-4 whitespace-nowrap font-medium text-navy">
+                {formatCurrency(payment.amount, payment.currency)}
+              </td>
+              <td className="px-5 py-4">
+                <TransactionId transactionId={payment.transactionId} />
+              </td>
+              <td className="px-5 py-4 whitespace-nowrap text-ash">
+                {formatDate(payment.paidAt)}
+              </td>
+              <td className="px-5 py-4">
+                <PaymentStatusBadge paymentStatus={payment.paymentStatus} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function PaymentsCardList({ payments }) {
+  return (
+    <ul className="flex flex-col gap-3 md:hidden">
+      {payments.map((payment) => (
+        <li
+          key={payment.id}
+          className="rounded-xl border border-line bg-white p-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <p className="font-medium text-navy">{payment.serviceTitle}</p>
+            <PaymentStatusBadge paymentStatus={payment.paymentStatus} />
+          </div>
+
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-ash">
+            <div>
+              <dt className="font-medium">Technician</dt>
+              <dd className="mt-0.5">{payment.technicianName}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Amount</dt>
+              <dd className="mt-0.5 font-medium text-navy">
+                {formatCurrency(payment.amount, payment.currency)}
+              </dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="font-medium">Transaction ID</dt>
+              <dd className="mt-0.5">
+                <TransactionId transactionId={payment.transactionId} />
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium">Payment Date</dt>
+              <dd className="mt-0.5">{formatDate(payment.paidAt)}</dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function EmptyPayments() {
+  return (
+    <div className="rounded-xl border border-line bg-white px-6 py-14 text-center">
+      <Receipt className="mx-auto size-10 text-ash" aria-hidden="true" />
+      <h3 className="mt-4 text-base font-semibold text-navy">
+        No payment history yet.
+      </h3>
+      <p className="mx-auto mt-1.5 max-w-md text-sm text-ash">
+        Complete a repair service and your successful payments will show up
+        here.
+      </p>
+      <Button
+        type="button"
+        render={<Link href="/services" />}
+        nativeButton={false}
+        className="mt-5 bg-teal text-white hover:bg-teal-hover"
+      >
+        <LayoutGrid aria-hidden="true" />
+        Browse Services
+      </Button>
+    </div>
+  )
+}
+
+export default function PaymentsPage({ payments }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <header>
+        <h2 className="text-2xl font-semibold text-navy">Payment History</h2>
+        <p className="mt-1.5 text-sm text-ash">
+          Keep track of your completed repair service payments.
+        </p>
+      </header>
+
+      {payments.length === 0 ? (
+        <EmptyPayments />
+      ) : (
+        <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="text-base font-semibold text-navy">All Payments</h2>
+            <p className="mt-0.5 text-xs text-ash">
+              {payments.length} payment{payments.length === 1 ? "" : "s"} shown
+            </p>
+          </div>
+          <PaymentsTable payments={payments} />
+          <div className="p-5 md:hidden">
+            <PaymentsCardList payments={payments} />
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

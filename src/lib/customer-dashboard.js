@@ -137,6 +137,19 @@ export function getCustomerStats(customerBookings, customerPayments) {
   };
 }
 
+// Pure selector for the Payment History page: only successful payments that
+// belong to the logged-in customer, newest first. TODO: Replace with the
+// Express API response once the backend exists.
+export function getCustomerPayments(allPayments, customer) {
+  return allPayments
+    .filter(
+      (payment) =>
+        payment.paymentStatus === "paid" &&
+        payment.customerEmail === customer.email
+    )
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+}
+
 export function getBookingStatusCounts(customerBookings) {
   return BOOKING_STATUS_ORDER.map((status) => ({
     status,
