@@ -1,0 +1,230 @@
+import Image from "next/image"
+import { CreditCard, Eye, XCircle } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  BookingStatusBadge,
+  PaymentStatusBadge,
+} from "@/components/dashboard/StatusBadge"
+import {
+  canCancelBooking,
+  canPayBooking,
+  formatCurrency,
+  formatDate,
+} from "@/lib/customer-dashboard"
+
+function BookingActions({ booking, onViewDetails, onCancelBooking }) {
+  const showPaidBadge =
+    booking.paymentStatus === "paid" && !canPayBooking(booking)
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        onClick={() => onViewDetails(booking)}
+        className="text-teal-hover hover:bg-teal-light/40 hover:text-teal-hover"
+      >
+        <Eye aria-hidden="true" />
+        View Details
+      </Button>
+
+      {canCancelBooking(booking) ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={() => onCancelBooking(booking)}
+          className="text-danger hover:bg-danger/10 hover:text-danger"
+        >
+          <XCircle aria-hidden="true" />
+          Cancel Booking
+        </Button>
+      ) : null}
+
+      {canPayBooking(booking) ? (
+        <Button
+          type="button"
+          size="xs"
+          className="bg-teal text-white hover:bg-teal-hover"
+        >
+          <CreditCard aria-hidden="true" />
+          Pay Now
+        </Button>
+      ) : null}
+
+      {showPaidBadge ? <PaymentStatusBadge paymentStatus="paid" /> : null}
+    </div>
+  )
+}
+
+function BookingAmount({ booking }) {
+  if (booking.finalAmount === null || booking.finalAmount === undefined) {
+    return <span className="text-ash">—</span>
+  }
+  return (
+    <span className="font-medium text-navy">
+      {formatCurrency(booking.finalAmount)}
+    </span>
+  )
+}
+
+function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
+  return (
+    <div className="hidden overflow-x-auto md:block">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-line text-xs font-medium uppercase tracking-wide text-ash">
+            <th className="px-5 py-3">Service</th>
+            <th className="px-5 py-3">Category</th>
+            <th className="px-5 py-3">Technician</th>
+            <th className="px-5 py-3">Preferred Date</th>
+            <th className="px-5 py-3">Status</th>
+            <th className="px-5 py-3">Payment</th>
+            <th className="px-5 py-3">Amount</th>
+            <th className="px-5 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {bookings.map((booking) => (
+            <tr key={booking.id} className="hover:bg-surface">
+              <td className="px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-line">
+                    <Image
+                      src={booking.serviceImage}
+                      alt={booking.serviceTitle}
+                      fill
+                      sizes="44px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <span className="font-medium text-navy">
+                    {booking.serviceTitle}
+                  </span>
+                </div>
+              </td>
+              <td className="px-5 py-4 capitalize text-ash">
+                {booking.category.replace("-", " ")}
+              </td>
+              <td className="px-5 py-4 text-ash">{booking.technicianName}</td>
+              <td className="px-5 py-4 whitespace-nowrap text-ash">
+                {formatDate(booking.preferredDate)}
+              </td>
+              <td className="px-5 py-4">
+                <BookingStatusBadge status={booking.status} />
+              </td>
+              <td className="px-5 py-4">
+                <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
+              </td>
+              <td className="px-5 py-4 whitespace-nowrap">
+                <BookingAmount booking={booking} />
+              </td>
+              <td className="px-5 py-4">
+                <BookingActions
+                  booking={booking}
+                  onViewDetails={onViewDetails}
+                  onCancelBooking={onCancelBooking}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function BookingsCardList({ bookings, onViewDetails, onCancelBooking }) {
+  return (
+    <ul className="flex flex-col gap-3 md:hidden">
+      {bookings.map((booking) => (
+        <li
+          key={booking.id}
+          className="rounded-xl border border-line bg-white p-4"
+        >
+          <div className="flex items-start gap-3">
+            <span className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-line">
+              <Image
+                src={booking.serviceImage}
+                alt={booking.serviceTitle}
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium text-navy">{booking.serviceTitle}</p>
+                <BookingStatusBadge status={booking.status} />
+              </div>
+              <p className="mt-0.5 text-xs capitalize text-ash">
+                {booking.category.replace("-", " ")}
+              </p>
+            </div>
+          </div>
+
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-ash">
+            <div>
+              <dt className="font-medium">Technician</dt>
+              <dd className="mt-0.5">{booking.technicianName}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Preferred Date</dt>
+              <dd className="mt-0.5">{formatDate(booking.preferredDate)}</dd>
+            </div>
+            <div>
+              <dt className="font-medium">Payment</dt>
+              <dd className="mt-0.5">
+                <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium">Amount</dt>
+              <dd className="mt-0.5">
+                <BookingAmount booking={booking} />
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-3 border-t border-line pt-3">
+            <BookingActions
+              booking={booking}
+              onViewDetails={onViewDetails}
+              onCancelBooking={onCancelBooking}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function BookingsList({
+  bookings,
+  onViewDetails,
+  onCancelBooking,
+}) {
+  return (
+    <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]">
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="text-base font-semibold text-navy">All Bookings</h2>
+        <p className="mt-0.5 text-xs text-ash">
+          {bookings.length} booking{bookings.length === 1 ? "" : "s"} shown
+        </p>
+      </div>
+      <BookingsTable
+        bookings={bookings}
+        onViewDetails={onViewDetails}
+        onCancelBooking={onCancelBooking}
+      />
+      <div className="p-5 md:hidden">
+        <BookingsCardList
+          bookings={bookings}
+          onViewDetails={onViewDetails}
+          onCancelBooking={onCancelBooking}
+        />
+      </div>
+    </section>
+  )
+}
