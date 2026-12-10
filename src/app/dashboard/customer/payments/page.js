@@ -1,4 +1,4 @@
-import PaymentsPage from "@/components/dashboard/PaymentsPage"
+import PaymentsPage from "@/components/dashboard/customer/PaymentsPage"
 import { customer, payments } from "@/data/customer-dashboard"
 import { getCustomerPayments } from "@/lib/customer-dashboard"
 

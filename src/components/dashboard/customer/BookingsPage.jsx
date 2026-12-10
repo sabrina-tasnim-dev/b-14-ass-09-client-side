@@ -12,11 +12,11 @@ import {
   XCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import StatsCards from "@/components/dashboard/StatsCards"
-import BookingsFilters from "@/components/dashboard/BookingsFilters"
-import BookingsList from "@/components/dashboard/BookingsList"
-import BookingDetailsDialog from "@/components/dashboard/BookingDetailsDialog"
-import CancelBookingDialog from "@/components/dashboard/CancelBookingDialog"
+import StatsCards from "@/components/dashboard/customer/StatsCards"
+import BookingsFilters from "@/components/dashboard/customer/BookingsFilters"
+import BookingsList from "@/components/dashboard/customer/BookingsList"
+import BookingDetailsDialog from "@/components/dashboard/customer/BookingDetailsDialog"
+import CancelBookingDialog from "@/components/dashboard/customer/CancelBookingDialog"
 import {
   BOOKING_SORT_OPTIONS,
   BOOKING_STATUS_FILTERS,

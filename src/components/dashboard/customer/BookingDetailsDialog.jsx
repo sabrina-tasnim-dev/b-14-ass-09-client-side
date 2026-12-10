@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
-} from "@/components/dashboard/StatusBadge"
+} from "@/components/dashboard/customer/StatusBadge"
 import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
 
 function DetailGroup({ title, children }) {

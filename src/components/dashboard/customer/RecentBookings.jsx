@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
-} from "@/components/dashboard/StatusBadge"
+} from "@/components/dashboard/customer/StatusBadge"
 import {
   canCancelBooking,
   canPayBooking,
@@ -52,41 +52,41 @@ function BookingActions({ booking }) {
 
 function BookingTable({ bookings }) {
   return (
-    <div className="hidden overflow-x-auto md:block">
-      <table className="w-full text-left text-sm">
+    <div className="hidden md:block">
+      <table className="w-full table-fixed text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs font-medium uppercase tracking-wide text-ash">
-            <th className="px-5 py-3">Service</th>
-            <th className="px-5 py-3">Category</th>
-            <th className="px-5 py-3">Technician</th>
-            <th className="px-5 py-3">Preferred Date</th>
-            <th className="px-5 py-3">Status</th>
-            <th className="px-5 py-3">Payment</th>
-            <th className="px-5 py-3">Actions</th>
+            <th className="w-[26%] py-3 pl-5 pr-3">Service</th>
+            <th className="w-[15%] px-3 py-3">Technician</th>
+            <th className="w-[18%] px-3 py-3">Preferred Date</th>
+            <th className="w-[18%] px-3 py-3">Status</th>
+            <th className="w-[23%] py-3 pl-3 pr-5">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {bookings.map((booking) => (
             <tr key={booking.id} className="hover:bg-surface">
-              <td className="px-5 py-4">
-                <p className="font-medium text-navy">{booking.serviceTitle}</p>
+              <td className="py-4 pl-5 pr-3 align-top">
+                <p className="font-medium leading-snug break-words text-navy">
+                  {booking.serviceTitle}
+                </p>
+                <p className="mt-1 text-xs capitalize break-words text-ash">
+                  {booking.category.replace("-", " ")}
+                </p>
               </td>
-              <td className="px-5 py-4 capitalize text-ash">
-                {booking.category.replace("-", " ")}
-              </td>
-              <td className="px-5 py-4 text-ash">
+              <td className="px-3 py-4 align-top break-words text-ash">
                 {booking.technicianName}
               </td>
-              <td className="px-5 py-4 whitespace-nowrap text-ash">
+              <td className="px-3 py-4 align-top whitespace-nowrap text-ash">
                 {formatDate(booking.preferredDate)}
               </td>
-              <td className="px-5 py-4">
-                <BookingStatusBadge status={booking.status} />
+              <td className="px-3 py-4 align-top">
+                <div className="flex flex-col items-start gap-1.5">
+                  <BookingStatusBadge status={booking.status} />
+                  <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
+                </div>
               </td>
-              <td className="px-5 py-4">
-                <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
-              </td>
-              <td className="px-5 py-4">
+              <td className="py-4 pl-3 pr-5 align-top">
                 <BookingActions booking={booking} />
               </td>
             </tr>
@@ -106,11 +106,11 @@ function BookingCardList({ bookings }) {
           className="rounded-xl border border-line bg-white p-4"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-navy">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium leading-snug break-words text-navy">
                 {booking.serviceTitle}
               </p>
-              <p className="mt-0.5 text-xs capitalize text-ash">
+              <p className="mt-0.5 text-xs capitalize break-words text-ash">
                 {booking.category.replace("-", " ")}
               </p>
             </div>

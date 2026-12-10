@@ -1,4 +1,4 @@
-import DashboardShell from "@/components/dashboard/DashboardShell"
+import DashboardShell from "@/components/dashboard/customer/DashboardShell"
 import { customer } from "@/data/customer-dashboard"
 
 export const metadata = {

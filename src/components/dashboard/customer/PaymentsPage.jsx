@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { LayoutGrid, Receipt } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { PaymentStatusBadge } from "@/components/dashboard/StatusBadge"
+import { PaymentStatusBadge } from "@/components/dashboard/customer/StatusBadge"
 import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
 
 function TransactionId({ transactionId }) {

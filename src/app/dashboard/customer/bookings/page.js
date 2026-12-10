@@ -1,6 +1,6 @@
 import { Suspense } from "react"
-import CustomerBookingsPage from "@/components/dashboard/BookingsPage"
-import BookingsSkeleton from "@/components/dashboard/BookingsSkeleton"
+import CustomerBookingsPage from "@/components/dashboard/customer/BookingsPage"
+import BookingsSkeleton from "@/components/dashboard/customer/BookingsSkeleton"
 import { bookings } from "@/data/customer-dashboard"
 
 export const metadata = {

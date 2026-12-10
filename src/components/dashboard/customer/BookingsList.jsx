@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
-} from "@/components/dashboard/StatusBadge"
+} from "@/components/dashboard/customer/StatusBadge"
 import {
   canCancelBooking,
   canPayBooking,
@@ -62,34 +62,45 @@ function BookingAmount({ booking }) {
   if (booking.finalAmount === null || booking.finalAmount === undefined) {
     return <span className="text-ash">—</span>
   }
+
+  const showBasePrice =
+    booking.basePrice !== null &&
+    booking.basePrice !== undefined &&
+    booking.basePrice !== booking.finalAmount
+
   return (
-    <span className="font-medium text-navy">
-      {formatCurrency(booking.finalAmount)}
+    <span className="flex flex-col">
+      <span className="font-medium text-navy">
+        {formatCurrency(booking.finalAmount)}
+      </span>
+      {showBasePrice ? (
+        <span className="text-xs text-ash">
+          base {formatCurrency(booking.basePrice)}
+        </span>
+      ) : null}
     </span>
   )
 }
 
 function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
   return (
-    <div className="hidden overflow-x-auto md:block">
-      <table className="w-full text-left text-sm">
+    <div className="hidden md:block">
+      <table className="w-full table-fixed text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs font-medium uppercase tracking-wide text-ash">
-            <th className="px-5 py-3">Service</th>
-            <th className="px-5 py-3">Category</th>
-            <th className="px-5 py-3">Technician</th>
-            <th className="px-5 py-3">Preferred Date</th>
-            <th className="px-5 py-3">Status</th>
-            <th className="px-5 py-3">Payment</th>
-            <th className="px-5 py-3">Amount</th>
-            <th className="px-5 py-3">Actions</th>
+            <th className="w-[29%] py-3 pl-5 pr-3">Service</th>
+            <th className="w-[14%] px-3 py-3">Technician</th>
+            <th className="w-[16%] px-3 py-3">Preferred Date</th>
+            <th className="w-[16%] px-3 py-3">Status</th>
+            <th className="w-[12%] px-3 py-3">Amount</th>
+            <th className="w-[23%] py-3 pl-3 pr-5">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {bookings.map((booking) => (
             <tr key={booking.id} className="hover:bg-surface">
-              <td className="px-5 py-4">
-                <div className="flex items-center gap-3">
+              <td className="py-4 pl-5 pr-3 align-top">
+                <div className="flex items-start gap-3">
                   <span className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-line">
                     <Image
                       src={booking.serviceImage}
@@ -99,28 +110,32 @@ function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
                       className="object-cover"
                     />
                   </span>
-                  <span className="font-medium text-navy">
-                    {booking.serviceTitle}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug break-words text-navy">
+                      {booking.serviceTitle}
+                    </p>
+                    <p className="mt-1 text-xs capitalize break-words text-ash">
+                      {booking.category.replace("-", " ")}
+                    </p>
+                  </div>
                 </div>
               </td>
-              <td className="px-5 py-4 capitalize text-ash">
-                {booking.category.replace("-", " ")}
+              <td className="px-3 py-4 align-top break-words text-ash">
+                {booking.technicianName}
               </td>
-              <td className="px-5 py-4 text-ash">{booking.technicianName}</td>
-              <td className="px-5 py-4 whitespace-nowrap text-ash">
+              <td className="px-3 py-4 align-top whitespace-nowrap text-ash">
                 {formatDate(booking.preferredDate)}
               </td>
-              <td className="px-5 py-4">
-                <BookingStatusBadge status={booking.status} />
+              <td className="px-3 py-4 align-top">
+                <div className="flex flex-col items-start gap-1.5">
+                  <BookingStatusBadge status={booking.status} />
+                  <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
+                </div>
               </td>
-              <td className="px-5 py-4">
-                <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
-              </td>
-              <td className="px-5 py-4 whitespace-nowrap">
+              <td className="px-3 py-4 align-top">
                 <BookingAmount booking={booking} />
               </td>
-              <td className="px-5 py-4">
+              <td className="py-4 pl-3 pr-5 align-top">
                 <BookingActions
                   booking={booking}
                   onViewDetails={onViewDetails}
@@ -155,7 +170,9 @@ function BookingsCardList({ bookings, onViewDetails, onCancelBooking }) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-medium text-navy">{booking.serviceTitle}</p>
+                <p className="min-w-0 flex-1 font-medium leading-snug break-words text-navy">
+                  {booking.serviceTitle}
+                </p>
                 <BookingStatusBadge status={booking.status} />
               </div>
               <p className="mt-0.5 text-xs capitalize text-ash">

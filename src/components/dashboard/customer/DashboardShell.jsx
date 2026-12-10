@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import DashboardSidebar from "@/components/dashboard/DashboardSidebar"
-import DashboardTopbar from "@/components/dashboard/DashboardTopbar"
+import DashboardSidebar from "@/components/dashboard/customer/DashboardSidebar"
+import DashboardTopbar from "@/components/dashboard/customer/DashboardTopbar"
 
 export default function DashboardShell({ customer, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)

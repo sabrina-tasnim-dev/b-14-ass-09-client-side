@@ -1,7 +1,7 @@
-import StatsCards from "@/components/dashboard/StatsCards"
-import RecentBookings from "@/components/dashboard/RecentBookings"
-import BookingStatusOverview from "@/components/dashboard/BookingStatusOverview"
-import QuickActions from "@/components/dashboard/QuickActions"
+import StatsCards from "@/components/dashboard/customer/StatsCards"
+import RecentBookings from "@/components/dashboard/customer/RecentBookings"
+import BookingStatusOverview from "@/components/dashboard/customer/BookingStatusOverview"
+import QuickActions from "@/components/dashboard/customer/QuickActions"
 import { bookings, customer, payments } from "@/data/customer-dashboard"
 import {
   getBookingStatusCounts,
