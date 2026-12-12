@@ -7,5 +7,5 @@ export const metadata = {
 }
 
 export default function CustomerProfileLayout({ children }) {
-  return <DashboardShell customer={mockProfile}>{children}</DashboardShell>
+  return <DashboardShell user={mockProfile}>{children}</DashboardShell>
 }

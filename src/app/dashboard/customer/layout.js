@@ -7,5 +7,5 @@ export const metadata = {
 }
 
 export default function CustomerDashboardLayout({ children }) {
-  return <DashboardShell customer={customer}>{children}</DashboardShell>
+  return <DashboardShell user={customer}>{children}</DashboardShell>
 }

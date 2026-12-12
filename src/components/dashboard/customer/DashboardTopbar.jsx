@@ -4,7 +4,16 @@ import { Bell, Menu } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
-export default function DashboardTopbar({ customer, onMenuClick }) {
+export default function DashboardTopbar({
+  user,
+  onMenuClick,
+  title = "Customer Dashboard",
+  description,
+}) {
+  const subtitle =
+    description ??
+    `Welcome back, ${user.name}. Here is your repair activity at a glance.`
+
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
@@ -20,12 +29,9 @@ export default function DashboardTopbar({ customer, onMenuClick }) {
 
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-semibold text-navy sm:text-lg">
-            Customer Dashboard
+            {title}
           </h1>
-          <p className="hidden truncate text-xs text-ash sm:block">
-            Welcome back, {customer.name}. Here is your repair activity at a
-            glance.
-          </p>
+          <p className="hidden truncate text-xs text-ash sm:block">{subtitle}</p>
         </div>
 
         <Button
@@ -44,7 +50,7 @@ export default function DashboardTopbar({ customer, onMenuClick }) {
         <div className="flex items-center gap-2.5 border-l border-line pl-3">
           <Avatar>
             <AvatarFallback className="bg-teal/15 font-medium text-teal-hover">
-              {customer.name
+              {user.name
                 .split(" ")
                 .map((part) => part.charAt(0))
                 .join("")
@@ -54,9 +60,9 @@ export default function DashboardTopbar({ customer, onMenuClick }) {
           </Avatar>
           <div className="hidden min-w-0 md:block">
             <p className="truncate text-sm font-medium text-navy">
-              {customer.name}
+              {user.name}
             </p>
-            <p className="truncate text-xs text-ash">{customer.email}</p>
+            <p className="truncate text-xs text-ash">{user.email}</p>
           </div>
         </div>
       </div>

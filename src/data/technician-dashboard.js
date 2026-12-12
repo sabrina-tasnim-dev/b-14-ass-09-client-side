@@ -1,0 +1,145 @@
+// TEMPORARY MOCK DATA — Technician Dashboard.
+//
+// Stand-in for the future backend (MongoDB + API). It holds the signed-in
+// technician (`users` collection shape) plus the incoming repair requests
+// (`bookings` collection shape) addressed to them. The technician's own
+// services are filtered from the shared `services` mock in
+// src/lib/technician-dashboard.js, so nothing lives inside UI components.
+// Replace both sources with API responses later without touching the UI.
+
+const technician = {
+  id: "tec-001",
+  name: "Marcus Webb",
+  email: "m.webb@fixmate.example",
+  phone: "+1 415 555 0164",
+  area: "Downtown & Midtown",
+  bio: "Licensed plumber covering Downtown and Midtown. Fast fixes for leaks, blocked drains and water heater installs.",
+  role: "technician",
+  image: null,
+  joinedAt: "2025-05-20",
+};
+
+const serviceRequests = [
+  {
+    id: "bk-1011",
+    serviceId: "leak-pipe-repair",
+    serviceTitle: "Leak & Pipe Repair",
+    serviceImage: "/services/plumbing.jpg",
+    category: "plumbing",
+    basePrice: 25,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Emily Chen",
+    customerEmail: "e.chen@example.com",
+    customerPhone: "+1 415 555 0191",
+    address: "81 River Lane, Eastside",
+    preferredDate: "2026-12-18",
+    problemDescription:
+      "Kitchen tap drips constantly and the cabinet underneath is damp.",
+    status: "requested",
+    finalAmount: 25,
+    paymentStatus: "unpaid",
+  },
+  {
+    id: "bk-1012",
+    serviceId: "drain-unclogging",
+    serviceTitle: "Drain Unclogging",
+    serviceImage: "/hero/plumbing-repair.jpg",
+    category: "plumbing",
+    basePrice: 35,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Omar Haddad",
+    customerEmail: "o.haddad@example.com",
+    customerPhone: "+1 415 555 0127",
+    address: "14 Cedar Court, Downtown",
+    preferredDate: "2026-12-16",
+    problemDescription:
+      "Shower drain backs up after a few minutes of use.",
+    status: "requested",
+    finalAmount: 35,
+    paymentStatus: "unpaid",
+  },
+  {
+    id: "bk-1013",
+    serviceId: "leak-pipe-repair",
+    serviceTitle: "Leak & Pipe Repair",
+    serviceImage: "/services/plumbing.jpg",
+    category: "plumbing",
+    basePrice: 25,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Grace Kim",
+    customerEmail: "g.kim@example.com",
+    customerPhone: "+1 415 555 0155",
+    address: "203 Birch Street, Midtown",
+    preferredDate: "2026-12-12",
+    problemDescription:
+      "Burst pipe under the laundry sink; water is shut off at the mains.",
+    status: "accepted",
+    finalAmount: 30,
+    paymentStatus: "unpaid",
+  },
+  {
+    id: "bk-1014",
+    serviceId: "drain-unclogging",
+    serviceTitle: "Drain Unclogging",
+    serviceImage: "/hero/plumbing-repair.jpg",
+    category: "plumbing",
+    basePrice: 35,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Rafael Torres",
+    customerEmail: "r.torres@example.com",
+    customerPhone: "+1 415 555 0183",
+    address: "9 Orchard Way, Westend",
+    preferredDate: "2026-12-08",
+    problemDescription:
+      "Kitchen sink drains very slowly and gurgles after use.",
+    status: "in-progress",
+    finalAmount: 35,
+    paymentStatus: "unpaid",
+  },
+  {
+    id: "bk-1015",
+    serviceId: "leak-pipe-repair",
+    serviceTitle: "Leak & Pipe Repair",
+    serviceImage: "/services/plumbing.jpg",
+    category: "plumbing",
+    basePrice: 25,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Priya Shah",
+    customerEmail: "p.shah@example.com",
+    customerPhone: "+1 415 555 0149",
+    address: "47 Lakeview Drive, North District",
+    preferredDate: "2026-12-02",
+    problemDescription:
+      "Dripping bathroom faucet replaced and joints resealed.",
+    status: "completed",
+    finalAmount: 30,
+    paymentStatus: "paid",
+  },
+  {
+    id: "bk-1016",
+    serviceId: "drain-unclogging",
+    serviceTitle: "Drain Unclogging",
+    serviceImage: "/hero/plumbing-repair.jpg",
+    category: "plumbing",
+    basePrice: 35,
+    technicianName: "Marcus Webb",
+    technicianEmail: "m.webb@fixmate.example",
+    customerName: "Daniel Okafor",
+    customerEmail: "d.okafor@example.com",
+    customerPhone: "+1 415 555 0176",
+    address: "5 Harbor View, Bayside",
+    preferredDate: "2026-11-26",
+    problemDescription:
+      "Blocked outdoor drain after heavy rain; needs jetting.",
+    status: "rejected",
+    finalAmount: 35,
+    paymentStatus: "unpaid",
+  },
+];
+
+export { technician, serviceRequests };

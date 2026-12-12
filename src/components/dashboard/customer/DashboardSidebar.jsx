@@ -4,10 +4,13 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   CalendarCheck,
+  CirclePlus,
   CreditCard,
+  Inbox,
   LayoutDashboard,
   LogOut,
   UserRound,
+  Wrench,
 } from "lucide-react"
 import {
   Sheet,
@@ -17,7 +20,7 @@ import {
 } from "@/components/ui/sheet"
 import Logo from "@/components/shared/Logo"
 
-const navItems = [
+const customerNavItems = [
   { label: "Overview", href: "/dashboard/customer", icon: LayoutDashboard },
   {
     label: "My Bookings",
@@ -32,12 +35,42 @@ const navItems = [
   { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
 ]
 
+const technicianNavItems = [
+  { label: "Overview", href: "/dashboard/technician", icon: LayoutDashboard },
+  {
+    label: "Service Requests",
+    href: "/dashboard/technician/requests",
+    icon: Inbox,
+  },
+  {
+    label: "My Services",
+    href: "/dashboard/technician/my-services",
+    icon: Wrench,
+  },
+  {
+    label: "Add Service",
+    href: "/dashboard/technician/add-service",
+    icon: CirclePlus,
+  },
+  { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
+]
+
+const navItemsByVariant = {
+  customer: customerNavItems,
+  technician: technicianNavItems,
+}
+
+const exactMatchRoutes = new Set([
+  "/dashboard/customer",
+  "/dashboard/technician",
+])
+
 function isNavItemActive(pathname, href) {
-  if (href === "/dashboard/customer") return pathname === href
+  if (exactMatchRoutes.has(href)) return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-function SidebarNav({ pathname, onNavigate }) {
+function SidebarNav({ pathname, navItems, onNavigate }) {
   return (
     <nav className="flex flex-1 flex-col gap-1 px-3 py-4" aria-label="Dashboard">
       {navItems.map((item) => {
@@ -79,8 +112,13 @@ function SignOutAction({ onNavigate }) {
   )
 }
 
-export default function DashboardSidebar({ open, onOpenChange }) {
+export default function DashboardSidebar({
+  open,
+  onOpenChange,
+  variant = "customer",
+}) {
   const pathname = usePathname()
+  const navItems = navItemsByVariant[variant] ?? customerNavItems
 
   return (
     <>
@@ -88,7 +126,7 @@ export default function DashboardSidebar({ open, onOpenChange }) {
         <div className="border-b border-white/10 px-4 py-4">
           <Logo />
         </div>
-        <SidebarNav pathname={pathname} />
+        <SidebarNav pathname={pathname} navItems={navItems} />
         <SignOutAction />
       </aside>
 
@@ -103,7 +141,11 @@ export default function DashboardSidebar({ open, onOpenChange }) {
               <Logo wordmarkClassName="text-white" />
             </SheetTitle>
           </SheetHeader>
-          <SidebarNav pathname={pathname} onNavigate={() => onOpenChange(false)} />
+          <SidebarNav
+            pathname={pathname}
+            navItems={navItems}
+            onNavigate={() => onOpenChange(false)}
+          />
           <SignOutAction onNavigate={() => onOpenChange(false)} />
         </SheetContent>
       </Sheet>

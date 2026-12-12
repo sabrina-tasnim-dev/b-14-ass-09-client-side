@@ -33,12 +33,14 @@ const overviewCards = [
   },
 ]
 
-export default function StatsCards({ stats, cards = overviewCards }) {
+export default function StatsCards({
+  stats,
+  cards = overviewCards,
+  className = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
+  ariaLabel = "Booking statistics",
+}) {
   return (
-    <section
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      aria-label="Booking statistics"
-    >
+    <section className={className} aria-label={ariaLabel}>
       {cards.map((card) => {
         const Icon = card.icon
         const value = card.isCurrency
