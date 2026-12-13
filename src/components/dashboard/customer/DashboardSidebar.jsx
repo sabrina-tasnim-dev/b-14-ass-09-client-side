@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation"
 import {
   CalendarCheck,
   CirclePlus,
+  ClipboardList,
   CreditCard,
   Inbox,
   LayoutDashboard,
   LogOut,
   UserRound,
+  Users,
   Wrench,
 } from "lucide-react"
 import {
@@ -55,14 +57,37 @@ const technicianNavItems = [
   { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
 ]
 
+const adminNavItems = [
+  { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+  { label: "Manage Users", href: "/dashboard/admin/users", icon: Users },
+  {
+    label: "Services",
+    href: "/dashboard/admin/services",
+    icon: ClipboardList,
+  },
+  {
+    label: "Bookings",
+    href: "/dashboard/admin/bookings",
+    icon: CalendarCheck,
+  },
+  {
+    label: "Transactions",
+    href: "/dashboard/admin/transactions",
+    icon: CreditCard,
+  },
+  { label: "My Profile", href: "/dashboard/profile", icon: UserRound },
+]
+
 const navItemsByVariant = {
   customer: customerNavItems,
   technician: technicianNavItems,
+  admin: adminNavItems,
 }
 
 const exactMatchRoutes = new Set([
   "/dashboard/customer",
   "/dashboard/technician",
+  "/dashboard/admin",
 ])
 
 function isNavItemActive(pathname, href) {
