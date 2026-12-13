@@ -36,6 +36,7 @@ const BOOKING_STATUS_META = {
 const PAYMENT_STATUS_META = {
   paid: { label: "Paid", badge: "bg-emerald-100 text-emerald-700" },
   unpaid: { label: "Unpaid", badge: "bg-amber-100 text-amber-700" },
+  failed: { label: "Failed", badge: "bg-danger/10 text-danger" },
 };
 
 export function bookingStatusMeta(status) {
