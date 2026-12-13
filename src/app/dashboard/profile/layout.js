@@ -7,5 +7,13 @@ export const metadata = {
 }
 
 export default function CustomerProfileLayout({ children }) {
-  return <DashboardShell user={mockProfile}>{children}</DashboardShell>
+  return (
+    <DashboardShell
+      user={mockProfile}
+      title="Profile Settings"
+      description="Manage your personal information and profile preferences."
+    >
+      {children}
+    </DashboardShell>
+  )
 }
