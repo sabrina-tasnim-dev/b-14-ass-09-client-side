@@ -9,15 +9,15 @@ export const metadata = {
 
 const actions = [
   {
-    href: "/dashboard/customer",
-    label: "Back to Customer Dashboard",
-    Icon: LayoutDashboard,
-    variant: "default",
-  },
-  {
     href: "/dashboard/customer/bookings",
     label: "Back to My Bookings",
     Icon: ClipboardList,
+    variant: "default",
+  },
+  {
+    href: "/dashboard/customer",
+    label: "Go to Dashboard",
+    Icon: LayoutDashboard,
     variant: "outline",
   },
 ]
@@ -29,7 +29,8 @@ export default function PaymentCancelPage() {
       Icon={CircleX}
       eyebrow="Payment Attempt"
       title="Payment Cancelled"
-      description="No worries — your payment was not completed and no charges were made. You can return to your bookings and try again whenever you are ready."
+      description="Your payment was not completed. No amount has been charged."
+      note="No problem — you can try again later from your bookings whenever you are ready."
       actions={actions}
     />
   )

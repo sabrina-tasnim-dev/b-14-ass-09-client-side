@@ -46,6 +46,7 @@ export default function PaymentResultPage({
   eyebrow,
   title,
   description,
+  note,
   actions = [],
   children,
 }) {
@@ -79,6 +80,11 @@ export default function PaymentResultPage({
               <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-ash">
                 {description}
               </p>
+              {note ? (
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ash">
+                  {note}
+                </p>
+              ) : null}
             </header>
 
             <p className="mt-6 flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ash">
