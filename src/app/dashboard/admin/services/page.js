@@ -1,5 +1,4 @@
 import AdminServicesPage from "@/components/dashboard/admin/services/AdminServicesPage"
-import adminServices from "@/data/admin-services"
 
 export const metadata = {
   title: "Manage Services | FixMate",
@@ -7,6 +6,8 @@ export const metadata = {
     "Review, approve and manage technician service listings across the FixMate platform.",
 }
 
+// The review queue is fetched client-side from GET /api/admin/services by
+// AdminServicesPage, so the page only owns its metadata and shell.
 export default function AdminServicesRoute() {
-  return <AdminServicesPage services={adminServices} />
+  return <AdminServicesPage />
 }

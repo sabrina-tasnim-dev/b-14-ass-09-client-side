@@ -1430,3 +1430,272 @@ describe("Admin user management", () => {
   })
 })
 
+// Admin service review (GET /api/admin/services +
+// PATCH /api/admin/services/:id/approval).
+//
+// Runs last: the earlier blocks have already promoted techB to admin, so its
+// session drives the review queue without another sign-up. Every listing the
+// block creates is removed by the suite-wide cleanup.
+describe("Admin service review", () => {
+  let admin = null
+  let reviewServiceId = null
+  let secondServiceId = null
+
+  async function createListing(title) {
+    const { status, body } = await api(
+      "POST",
+      "/api/services",
+      ctx.techA.token,
+      { ...NEW_SERVICE, title }
+    )
+    assert.equal(status, 201)
+    return body.service._id
+  }
+
+  async function storedService(id) {
+    return ctx.db
+      .collection("services")
+      .findOne({ _id: new ObjectId(id) })
+  }
+
+  before(async () => {
+    const token = await getJwt(ctx.techB.cookie)
+    admin = { token, claims: decodeJwtPayload(token) }
+    assert.equal(admin.claims.role, "admin")
+
+    reviewServiceId = await createListing("E2E Admin Review Screen")
+    secondServiceId = await createListing("E2E Admin Reject Screen")
+  })
+
+  it("rejects GET /api/admin/services without a token", async () => {
+    const { status, body } = await api("GET", "/api/admin/services")
+    assert.equal(status, 401)
+    assert.equal(body.success, undefined)
+  })
+
+  it("rejects GET /api/admin/services for a customer account", async () => {
+    const { status } = await api(
+      "GET",
+      "/api/admin/services",
+      ctx.customer.token
+    )
+    assert.equal(status, 403)
+  })
+
+  it("rejects GET /api/admin/services for a technician account", async () => {
+    const { status } = await api("GET", "/api/admin/services", ctx.techA.token)
+    assert.equal(status, 403)
+  })
+
+  it("lists every submission with its approval status and owner", async () => {
+    const { status, body } = await api(
+      "GET",
+      "/api/admin/services",
+      admin.token
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.count, body.services.length)
+    assert.ok(body.count >= 2)
+
+    const listed = body.services.find(
+      (service) => service._id === reviewServiceId
+    )
+    assert.ok(listed, "the pending fixture must be in the review queue")
+    assert.equal(listed.approvalStatus, "pending")
+    assert.equal(listed.isAvailable, true)
+    assert.equal(listed.technicianEmail, TECH_A.email)
+    assert.equal(listed.technicianName, TECH_A.name)
+    assert.equal(typeof listed.title, "string")
+    assert.ok(listed.createdAt, "createdAt must be returned for the table")
+  })
+
+  it("rejects PATCH /api/admin/services/:id/approval without a token", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/services/${reviewServiceId}/approval`,
+      null,
+      { action: "approve" }
+    )
+    assert.equal(status, 401)
+  })
+
+  it("rejects an approval decision from a customer account", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/services/${reviewServiceId}/approval`,
+      ctx.customer.token,
+      { action: "approve" }
+    )
+    assert.equal(status, 403)
+
+    const stored = await storedService(reviewServiceId)
+    assert.equal(stored.approvalStatus, "pending")
+  })
+
+  it("rejects an approval decision from the owning technician", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/services/${reviewServiceId}/approval`,
+      ctx.techA.token,
+      { action: "approve" }
+    )
+    assert.equal(status, 403)
+
+    const stored = await storedService(reviewServiceId)
+    assert.equal(stored.approvalStatus, "pending")
+  })
+
+  it("rejects an approval decision with an invalid service id", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      "/api/admin/services/not-an-object-id/approval",
+      admin.token,
+      { action: "approve" }
+    )
+    assert.equal(status, 400)
+    assert.equal(body.success, false)
+  })
+
+  it("rejects an approval decision with an unsupported action", async () => {
+    const payloads = [
+      undefined,
+      {},
+      { action: "" },
+      { action: "APPROVE" },
+      { action: "publish" },
+      { action: 123 },
+      { action: null },
+      { action: ["approve"] },
+    ]
+
+    for (const payload of payloads) {
+      const { status, body } = await api(
+        "PATCH",
+        `/api/admin/services/${reviewServiceId}/approval`,
+        admin.token,
+        payload
+      )
+      assert.equal(
+        status,
+        400,
+        `payload ${JSON.stringify(payload)} must be rejected`
+      )
+      assert.equal(body.success, false)
+    }
+
+    const stored = await storedService(reviewServiceId)
+    assert.equal(stored.approvalStatus, "pending")
+  })
+
+  it("returns 404 for an unknown service id", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/services/${new ObjectId().toString()}/approval`,
+      admin.token,
+      { action: "reject" }
+    )
+    assert.equal(status, 404)
+    assert.equal(body.success, false)
+  })
+
+  it("approves a pending service and publishes it", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/services/${reviewServiceId}/approval`,
+      admin.token,
+      { action: "approve" }
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.service._id, reviewServiceId)
+    assert.equal(body.service.approvalStatus, "approved")
+    assert.equal(body.service.isAvailable, true)
+
+    // Ownership is never rewritten by the review decision.
+    assert.equal(body.service.technicianEmail, TECH_A.email)
+    assert.equal(body.service.title, "E2E Admin Review Screen")
+
+    const stored = await storedService(reviewServiceId)
+    assert.equal(stored.approvalStatus, "approved")
+    assert.equal(stored.technicianEmail, TECH_A.email)
+
+    const catalogue = await api("GET", "/api/services")
+    assert.ok(
+      (catalogue.body.services ?? []).some(
+        (service) => service._id === reviewServiceId
+      ),
+      "an approved and available service must be publicly listed"
+    )
+  })
+
+  it("rejects a pending service and keeps it out of the catalogue", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/services/${secondServiceId}/approval`,
+      admin.token,
+      { action: "reject" }
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.service._id, secondServiceId)
+    assert.equal(body.service.approvalStatus, "rejected")
+    assert.equal(body.service.technicianEmail, TECH_A.email)
+
+    const stored = await storedService(secondServiceId)
+    assert.equal(stored.approvalStatus, "rejected")
+
+    const catalogue = await api("GET", "/api/services")
+    assert.ok(
+      !(catalogue.body.services ?? []).some(
+        (service) => service._id === secondServiceId
+      ),
+      "a rejected service must never reach the public catalogue"
+    )
+
+    // The rejected listing stays in the admin queue for later re-review.
+    const queue = await api("GET", "/api/admin/services", admin.token)
+    const listed = queue.body.services.find(
+      (service) => service._id === secondServiceId
+    )
+    assert.ok(listed)
+    assert.equal(listed.approvalStatus, "rejected")
+  })
+
+  it("lets an admin change an earlier decision", async () => {
+    const flip = await api(
+      "PATCH",
+      `/api/admin/services/${secondServiceId}/approval`,
+      admin.token,
+      { action: "approve" }
+    )
+    assert.equal(flip.status, 200)
+    assert.equal(flip.body.service.approvalStatus, "approved")
+
+    const catalogue = await api("GET", "/api/services")
+    assert.ok(
+      (catalogue.body.services ?? []).some(
+        (service) => service._id === secondServiceId
+      ),
+      "re-approving must publish the listing again"
+    )
+
+    const undo = await api(
+      "PATCH",
+      `/api/admin/services/${reviewServiceId}/approval`,
+      admin.token,
+      { action: "reject" }
+    )
+    assert.equal(undo.status, 200)
+    assert.equal(undo.body.service.approvalStatus, "rejected")
+
+    const after = await api("GET", "/api/services")
+    assert.ok(
+      !(after.body.services ?? []).some(
+        (service) => service._id === reviewServiceId
+      ),
+      "a re-rejected service must leave the public catalogue"
+    )
+  })
+})
+

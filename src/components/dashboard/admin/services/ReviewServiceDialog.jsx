@@ -11,9 +11,15 @@ import { Button } from "@/components/ui/button"
 import ApprovalStatusBadge from "@/components/dashboard/technician/ApprovalStatusBadge"
 
 // Confirmation shown before an admin approves or rejects a submitted
-// service listing. Frontend-only demo: confirming updates the local state
-// so the status change is visible without any persistence.
-export default function ReviewServiceDialog({ review, onCancel, onConfirm }) {
+// service listing. Confirming persists the decision through the admin API,
+// so the buttons stay disabled while the request is in flight.
+export default function ReviewServiceDialog({
+  review,
+  isSubmitting = false,
+  error = "",
+  onCancel,
+  onConfirm,
+}) {
   if (!review) return null
 
   const { service, action } = review
@@ -31,8 +37,8 @@ export default function ReviewServiceDialog({ review, onCancel, onConfirm }) {
           </DialogTitle>
           <DialogDescription>
             {isApprove
-              ? "This listing will become visible to customers on FixMate. This is a demo action and does not persist any changes."
-              : "This listing will be declined and stay hidden from customers. This is a demo action and does not persist any changes."}
+              ? "This listing will become visible to customers on FixMate. The decision is saved right away."
+              : "This listing will be declined and stay hidden from customers. The decision is saved right away."}
           </DialogDescription>
         </DialogHeader>
 
@@ -42,20 +48,39 @@ export default function ReviewServiceDialog({ review, onCancel, onConfirm }) {
           <ApprovalStatusBadge approvalStatus={nextStatus} />
         </div>
 
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        ) : null}
+
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={onConfirm}
+            disabled={isSubmitting}
             className={
               isApprove
                 ? "bg-teal text-white hover:bg-teal-hover"
                 : "bg-danger text-white hover:bg-danger/90"
             }
           >
-            {isApprove ? "Confirm Approve" : "Confirm Reject"}
+            {isSubmitting
+              ? "Saving..."
+              : isApprove
+                ? "Confirm Approve"
+                : "Confirm Reject"}
           </Button>
         </DialogFooter>
       </DialogContent>
