@@ -648,11 +648,10 @@ describe("Technician booking requests", () => {
 
   after(async () => {
     if (!ctx.db) return
-    if (bookingId) {
-      await ctx.db
-        .collection("bookings")
-        .deleteOne({ _id: new ObjectId(bookingId) })
-    }
+    // Every booking in this suite is made by the shared test customer.
+    await ctx.db
+      .collection("bookings")
+      .deleteMany({ customerEmail: CUSTOMER.email })
     if (bookingServiceId) {
       await ctx.db
         .collection("services")
@@ -815,6 +814,117 @@ describe("Technician booking requests", () => {
     const accept = await api(
       "PATCH",
       `/api/bookings/${secondId}/accept`,
+      ctx.techA.token
+    )
+    assert.equal(accept.status, 409)
+  })
+
+  it("rejects start work without a token", async () => {
+    const { status } = await api("PATCH", `/api/bookings/${bookingId}/start`)
+    assert.equal(status, 401)
+  })
+
+  it("rejects start work with an invalid booking id", async () => {
+    const { status } = await api(
+      "PATCH",
+      "/api/bookings/not-an-object-id/start",
+      ctx.techA.token
+    )
+    assert.equal(status, 400)
+  })
+
+  it("rejects start work from a customer account", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/start`,
+      ctx.customer.token
+    )
+    assert.equal(status, 403)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.notEqual(still.body.bookings[0].status, "in-progress")
+  })
+
+  it("rejects start work from a different technician with 404", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/start`,
+      ctx.techB.token
+    )
+    assert.equal(status, 404)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.notEqual(still.body.bookings[0].status, "in-progress")
+  })
+
+  it("refuses to start a booking that is not accepted yet", async () => {
+    await ctx.db
+      .collection("bookings")
+      .deleteOne({ _id: new ObjectId(bookingId) })
+
+    const freshId = await createBooking()
+
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${freshId}/start`,
+      ctx.techA.token
+    )
+    assert.equal(status, 409)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.equal(still.body.bookings[0].status, "requested")
+  })
+
+  it("lets the assigned technician start an accepted booking", async () => {
+    const accept = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/accept`,
+      ctx.techA.token
+    )
+    assert.equal(accept.status, 200)
+
+    const { status, body } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/start`,
+      ctx.techA.token
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.booking.status, "in-progress")
+    assert.ok(body.booking.startedAt, "startedAt must be recorded")
+    assert.ok(body.booking.acceptedAt, "acceptedAt must be kept")
+
+    const mine = await api("GET", "/api/bookings/technician", ctx.techA.token)
+    assert.equal(mine.body.bookings[0].status, "in-progress")
+    assert.ok(mine.body.bookings[0].startedAt)
+  })
+
+  it("refuses a second start once the work is in progress", async () => {
+    const repeat = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/start`,
+      ctx.techA.token
+    )
+    assert.equal(repeat.status, 409)
+
+    const mine = await api("GET", "/api/bookings/technician", ctx.techA.token)
+    assert.equal(mine.body.bookings[0].status, "in-progress")
+
+    const accept = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/accept`,
       ctx.techA.token
     )
     assert.equal(accept.status, 409)

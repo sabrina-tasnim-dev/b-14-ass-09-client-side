@@ -113,6 +113,16 @@ export async function rejectBooking(bookingId) {
   return normalizeBooking(payload?.booking);
 }
 
+// PATCH /api/bookings/:id/start — only the assigned technician can start
+// work, and only while the booking is still "accepted".
+export async function startBooking(bookingId) {
+  const payload = await apiFetch(
+    `/api/bookings/${encodeURIComponent(bookingId)}/start`,
+    { method: "PATCH" }
+  );
+  return normalizeBooking(payload?.booking);
+}
+
 // 401 means the session is missing or expired, which the booking UI turns
 // into a sign-in prompt instead of a generic failure.
 export function isAuthError(error) {

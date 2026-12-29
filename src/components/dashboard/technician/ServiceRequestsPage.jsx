@@ -27,6 +27,7 @@ import {
   isAuthError,
   isForbiddenError,
   rejectBooking,
+  startBooking,
   toErrorMessage,
 } from "@/lib/bookings"
 import {
@@ -187,8 +188,8 @@ export default function ServiceRequestsPage() {
     )
   }
 
-  // Accept and Reject are the only decisions backed by the API; the booking
-  // is written to MongoDB and the list shows the server's response.
+  // Accept, Reject and Start Work are the decisions backed by the API; the
+  // booking is written to MongoDB and the list shows the server's response.
   async function handleDecision(request, decide, successMessage) {
     if (busyRef.current) return
 
@@ -250,11 +251,17 @@ export default function ServiceRequestsPage() {
     )
   }
 
-  // Start Work and Complete are still local-only previews.
+  // Start Work goes through the same API-backed path as Accept/Reject; the
+  // list is updated from the booking the server returns.
   function handleStartWork(request) {
-    updateStatus(request, "in-progress")
+    return handleDecision(
+      request,
+      startBooking,
+      `${request.serviceTitle} was started.`
+    )
   }
 
+  // Complete is still a local-only preview.
   function handleConfirmComplete(request, finalAmount) {
     updateStatus(request, "completed", { finalAmount })
     setCompleteTarget(null)

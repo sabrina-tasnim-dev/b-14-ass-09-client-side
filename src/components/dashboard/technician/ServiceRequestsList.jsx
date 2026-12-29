@@ -82,6 +82,8 @@ function RequestActions({
           type="button"
           size="xs"
           onClick={() => onStartWork(request)}
+          disabled={decisionBusy}
+          aria-busy={decisionBusy || undefined}
           className="bg-navy text-white hover:bg-navy-dark"
         >
           <Play aria-hidden="true" />
