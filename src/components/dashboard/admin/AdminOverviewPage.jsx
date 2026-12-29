@@ -1,36 +1,10 @@
-import { ClipboardList, Users, Wrench } from "lucide-react"
-import StatsCards from "@/components/dashboard/customer/StatsCards"
 import RecentServiceSubmissions from "@/components/dashboard/admin/RecentServiceSubmissions"
 import AdminRecentBookings from "@/components/dashboard/admin/AdminRecentBookings"
 import AdminQuickActions from "@/components/dashboard/admin/AdminQuickActions"
-
-const statCards = [
-  {
-    key: "totalUsers",
-    label: "Total Users",
-    icon: Users,
-    iconClass: "bg-navy/10 text-navy",
-    description: "Customer and technician accounts on FixMate",
-  },
-  {
-    key: "totalTechnicians",
-    label: "Total Technicians",
-    icon: Wrench,
-    iconClass: "bg-teal/10 text-teal-hover",
-    description: "Technicians offering services on the platform",
-  },
-  {
-    key: "pendingServices",
-    label: "Pending Services",
-    icon: ClipboardList,
-    iconClass: "bg-orange/10 text-orange",
-    description: "Listings waiting for your approval",
-  },
-]
+import AdminStatsCards from "@/components/dashboard/admin/AdminStatsCards"
 
 export default function AdminOverviewPage({
   admin,
-  stats,
   submissions,
   bookings,
 }) {
@@ -48,12 +22,7 @@ export default function AdminOverviewPage({
         </p>
       </section>
 
-      <StatsCards
-        stats={stats}
-        cards={statCards}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-        ariaLabel="Platform statistics"
-      />
+      <AdminStatsCards />
 
       <RecentServiceSubmissions services={submissions} />
 

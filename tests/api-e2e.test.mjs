@@ -1086,3 +1086,154 @@ describe("Technician booking requests", () => {
     assert.equal(mine.body.bookings[0].finalAmount, 79.5)
   })
 })
+
+// Admin dashboard overview statistics (GET /api/admin/stats).
+//
+// This block runs last: every earlier test is finished, so techB can be
+// repurposed as the admin account without a fourth sign-up (which would trip
+// better-auth's sign-up rate limit). The mutated user is removed by the
+// suite-wide cleanup anyway.
+describe("Admin dashboard statistics", () => {
+  const SEEDED_CUSTOMER = `admin-stats-${stamp}@example.com`
+  let admin = null
+
+  // Bookings that mirror real payment outcomes: two successful payments, one
+  // unpaid, one failed and one "paid" without a usable amount.
+  const SEEDED_BOOKINGS = [
+    { status: "completed", paymentStatus: "paid", finalAmount: 120.5 },
+    { status: "completed", paymentStatus: "paid", finalAmount: 79.5 },
+    { status: "completed", paymentStatus: "paid", finalAmount: null },
+    { status: "completed", paymentStatus: "unpaid", finalAmount: 200 },
+    { status: "requested", paymentStatus: "failed", finalAmount: 999 },
+  ]
+
+  before(async () => {
+    await ctx.db
+      .collection("user")
+      .updateOne({ email: TECH_B.email }, { $set: { role: "admin" } })
+
+    const token = await getJwt(ctx.techB.cookie)
+    admin = { token, claims: decodeJwtPayload(token) }
+    assert.equal(admin.claims.role, "admin")
+  })
+
+  after(async () => {
+    if (!ctx.db) return
+    await ctx.db
+      .collection("bookings")
+      .deleteMany({ customerEmail: SEEDED_CUSTOMER })
+  })
+
+  // Expected values are read from the database at assertion time, so the
+  // comparison holds no matter what else the shared database contains.
+  async function expectedStats() {
+    const paidBookings = await ctx.db
+      .collection("bookings")
+      .find({ paymentStatus: "paid" })
+      .project({ finalAmount: 1 })
+      .toArray()
+
+    return {
+      totalUsers: await ctx.db.collection("user").countDocuments(),
+      totalTechnicians: await ctx.db
+        .collection("user")
+        .countDocuments({ role: "technician" }),
+      pendingServices: await ctx.db
+        .collection("services")
+        .countDocuments({ approvalStatus: "pending" }),
+      totalBookings: await ctx.db.collection("bookings").countDocuments(),
+      completedBookings: await ctx.db
+        .collection("bookings")
+        .countDocuments({ status: "completed" }),
+      totalRevenue: paidBookings.reduce(
+        (sum, booking) =>
+          typeof booking.finalAmount === "number" &&
+          Number.isFinite(booking.finalAmount)
+            ? sum + booking.finalAmount
+            : sum,
+        0
+      ),
+    }
+  }
+
+  it("rejects GET /api/admin/stats without a token", async () => {
+    const { status, body } = await api("GET", "/api/admin/stats")
+    assert.equal(status, 401)
+    assert.equal(body.success, undefined)
+  })
+
+  it("rejects GET /api/admin/stats for a customer account", async () => {
+    const { status } = await api("GET", "/api/admin/stats", ctx.customer.token)
+    assert.equal(status, 403)
+  })
+
+  it("rejects GET /api/admin/stats for a technician account", async () => {
+    const { status } = await api("GET", "/api/admin/stats", ctx.techA.token)
+    assert.equal(status, 403)
+  })
+
+  it("returns statistics computed from the live collections", async () => {
+    const { status, body } = await api("GET", "/api/admin/stats", admin.token)
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+
+    const expected = await expectedStats()
+    assert.deepEqual(body.stats, expected)
+
+    for (const key of [
+      "totalUsers",
+      "totalTechnicians",
+      "pendingServices",
+      "totalBookings",
+      "completedBookings",
+    ]) {
+      assert.ok(
+        Number.isInteger(body.stats[key]) && body.stats[key] >= 0,
+        `${key} must be a non-negative integer, got ${body.stats[key]}`
+      )
+    }
+    assert.ok(
+      Number.isFinite(body.stats.totalRevenue) && body.stats.totalRevenue >= 0,
+      `totalRevenue must be a non-negative number, got ${body.stats.totalRevenue}`
+    )
+    assert.ok(body.stats.totalUsers >= 3)
+    assert.ok(body.stats.totalTechnicians >= 1)
+  })
+
+  it("counts only successful payments as revenue", async () => {
+    const baseline = await expectedStats()
+
+    const insert = await ctx.db.collection("bookings").insertMany(
+      SEEDED_BOOKINGS.map((booking) => ({
+        ...booking,
+        serviceId: null,
+        serviceTitle: "Admin stats fixture",
+        customerEmail: SEEDED_CUSTOMER,
+        createdAt: new Date(),
+      }))
+    )
+    assert.equal(insert.insertedCount, SEEDED_BOOKINGS.length)
+
+    const { status, body } = await api("GET", "/api/admin/stats", admin.token)
+    assert.equal(status, 200)
+
+    const expected = await expectedStats()
+    assert.deepEqual(body.stats, expected)
+
+    // Baseline + 120.5 + 79.5 only: the unpaid (200), failed (999) and
+    // amount-less bookings are excluded from the revenue total.
+    assert.equal(body.stats.totalRevenue, baseline.totalRevenue + 200)
+    assert.ok(body.stats.totalBookings >= SEEDED_BOOKINGS.length)
+    assert.ok(body.stats.completedBookings >= 3)
+  })
+
+  it("keeps returning the same numbers on a second request", async () => {
+    const first = await api("GET", "/api/admin/stats", admin.token)
+    const second = await api("GET", "/api/admin/stats", admin.token)
+
+    assert.equal(first.status, 200)
+    assert.equal(second.status, 200)
+    assert.deepEqual(second.body.stats, first.body.stats)
+  })
+})
+
