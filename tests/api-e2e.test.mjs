@@ -929,4 +929,160 @@ describe("Technician booking requests", () => {
     )
     assert.equal(accept.status, 409)
   })
+
+  it("rejects complete without a token", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/complete`,
+      undefined,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 401)
+  })
+
+  it("rejects complete from a customer account", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/complete`,
+      ctx.customer.token,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 403)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.equal(still.body.bookings[0].status, "in-progress")
+  })
+
+  it("rejects complete with an invalid booking id", async () => {
+    const { status } = await api(
+      "PATCH",
+      "/api/bookings/not-an-object-id/complete",
+      ctx.techA.token,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 400)
+  })
+
+  it("rejects complete from a different technician with 404", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/complete`,
+      ctx.techB.token,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 404)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.equal(still.body.bookings[0].status, "in-progress")
+  })
+
+  it("rejects a missing or non-positive final amount with 400", async () => {
+    const payloads = [
+      undefined,
+      {},
+      { finalAmount: undefined },
+      { finalAmount: 0 },
+      { finalAmount: -12.5 },
+      { finalAmount: "free" },
+    ]
+
+    for (const payload of payloads) {
+      const { status } = await api(
+        "PATCH",
+        `/api/bookings/${bookingId}/complete`,
+        ctx.techA.token,
+        payload
+      )
+      assert.equal(
+        status,
+        400,
+        `payload ${JSON.stringify(payload)} must be rejected`
+      )
+    }
+
+    const still = await api("GET", "/api/bookings/technician", ctx.techA.token)
+    assert.equal(still.body.bookings[0].status, "in-progress")
+    assert.equal(still.body.bookings[0].finalAmount, null)
+  })
+
+  it("refuses to complete a booking that is not in progress", async () => {
+    await ctx.db
+      .collection("bookings")
+      .deleteOne({ _id: new ObjectId(bookingId) })
+
+    const freshId = await createBooking()
+
+    const { status } = await api(
+      "PATCH",
+      `/api/bookings/${freshId}/complete`,
+      ctx.techA.token,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 409)
+
+    const still = await api(
+      "GET",
+      "/api/bookings/technician",
+      ctx.techA.token
+    )
+    assert.equal(still.body.bookings[0].status, "requested")
+
+    // Bring the fresh booking into the only state that can be completed.
+    const accept = await api(
+      "PATCH",
+      `/api/bookings/${freshId}/accept`,
+      ctx.techA.token
+    )
+    assert.equal(accept.status, 200)
+
+    const start = await api(
+      "PATCH",
+      `/api/bookings/${freshId}/start`,
+      ctx.techA.token
+    )
+    assert.equal(start.status, 200)
+  })
+
+  it("lets the assigned technician complete an in-progress booking", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/complete`,
+      ctx.techA.token,
+      { finalAmount: 79.5 }
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.booking.status, "completed")
+    assert.equal(body.booking.finalAmount, 79.5)
+    assert.ok(body.booking.completedAt, "completedAt must be recorded")
+    assert.ok(body.booking.startedAt, "startedAt must be kept")
+    assert.ok(body.booking.acceptedAt, "acceptedAt must be kept")
+
+    const mine = await api("GET", "/api/bookings/technician", ctx.techA.token)
+    assert.equal(mine.body.bookings[0].status, "completed")
+    assert.equal(mine.body.bookings[0].finalAmount, 79.5)
+    assert.ok(mine.body.bookings[0].completedAt)
+  })
+
+  it("refuses a second completion once the booking is completed", async () => {
+    const repeat = await api(
+      "PATCH",
+      `/api/bookings/${bookingId}/complete`,
+      ctx.techA.token,
+      { finalAmount: 120 }
+    )
+    assert.equal(repeat.status, 409)
+
+    const mine = await api("GET", "/api/bookings/technician", ctx.techA.token)
+    assert.equal(mine.body.bookings[0].status, "completed")
+    assert.equal(mine.body.bookings[0].finalAmount, 79.5)
+  })
 })

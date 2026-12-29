@@ -96,6 +96,8 @@ function RequestActions({
           type="button"
           size="xs"
           onClick={() => onComplete(request)}
+          disabled={decisionBusy}
+          aria-busy={decisionBusy || undefined}
           className="bg-teal text-white hover:bg-teal-hover"
         >
           <CheckCircle2 aria-hidden="true" />

@@ -123,6 +123,17 @@ export async function startBooking(bookingId) {
   return normalizeBooking(payload?.booking);
 }
 
+// PATCH /api/bookings/:id/complete — only the assigned technician can
+// complete, and only while the booking is still "in-progress". The final
+// amount is stored with the completed booking.
+export async function completeBooking(bookingId, finalAmount) {
+  const payload = await apiFetch(
+    `/api/bookings/${encodeURIComponent(bookingId)}/complete`,
+    { method: "PATCH", body: { finalAmount } }
+  );
+  return normalizeBooking(payload?.booking);
+}
+
 // 401 means the session is missing or expired, which the booking UI turns
 // into a sign-in prompt instead of a generic failure.
 export function isAuthError(error) {

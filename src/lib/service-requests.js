@@ -66,8 +66,8 @@ export function filterServiceRequests(
   });
 }
 
-// Which UI actions a booking status exposes. Accept, Reject and Start Work
-// are written to the API by the page; Complete is still a local preview.
+// Which UI actions a booking status exposes. Accept, Reject, Start Work and
+// Complete are written to the API by the page.
 export function getRequestActions(status) {
   if (status === "requested") return ["accept", "reject"];
   if (status === "accepted") return ["start"];

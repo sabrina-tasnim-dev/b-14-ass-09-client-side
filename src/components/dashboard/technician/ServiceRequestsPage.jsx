@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/useAuth"
 import { ApiError } from "@/lib/api"
 import {
   acceptBooking,
+  completeBooking,
   getTechnicianRequests,
   isAuthError,
   isForbiddenError,
@@ -180,16 +181,9 @@ export default function ServiceRequestsPage() {
     setReloadKey((key) => key + 1)
   }
 
-  function updateStatus(request, nextStatus, patch = {}) {
-    setRequestList((current) =>
-      current.map((item) =>
-        item.id === request.id ? { ...item, status: nextStatus, ...patch } : item
-      )
-    )
-  }
-
-  // Accept, Reject and Start Work are the decisions backed by the API; the
-  // booking is written to MongoDB and the list shows the server's response.
+  // Accept, Reject, Start Work and Complete are the decisions backed by the
+  // API; the booking is written to MongoDB and the list shows the server's
+  // response.
   async function handleDecision(request, decide, successMessage) {
     if (busyRef.current) return
 
@@ -261,10 +255,50 @@ export default function ServiceRequestsPage() {
     )
   }
 
-  // Complete is still a local-only preview.
-  function handleConfirmComplete(request, finalAmount) {
-    updateStatus(request, "completed", { finalAmount })
-    setCompleteTarget(null)
+  // Complete mirrors the other API-backed decisions, but the dialog stays
+  // open until the server confirms so a failure can be shown in place. The
+  // list is updated from the booking the server returns; a 404/409 means the
+  // booking changed under us, so the dialog closes and the list refetches.
+  async function handleConfirmComplete(request, finalAmount) {
+    if (busyRef.current) return
+
+    busyRef.current = true
+    setBusyId(request.id)
+
+    try {
+      const updated = await completeBooking(request.id, finalAmount)
+      setRequestList((current) =>
+        current.map((item) =>
+          item.id === request.id ? { ...item, ...(updated ?? {}) } : item
+        )
+      )
+      setCompleteTarget(null)
+      setNotice({
+        tone: "success",
+        message: `${request.serviceTitle} was completed.`,
+      })
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 || error.status === 409)
+      ) {
+        setNotice({
+          tone: "error",
+          message: toErrorMessage(
+            error,
+            "That request is no longer available."
+          ),
+        })
+        setCompleteTarget(null)
+        handleRetry()
+        return
+      }
+
+      throw error
+    } finally {
+      busyRef.current = false
+      setBusyId(null)
+    }
   }
 
   const totalLabel = `${summary.total} Total Request${summary.total === 1 ? "" : "s"}`

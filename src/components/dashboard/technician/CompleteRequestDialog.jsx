@@ -14,23 +14,29 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
+import { toErrorMessage } from "@/lib/bookings"
 
 const inputBaseClass =
   "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-navy transition-colors outline-none placeholder:text-ash focus-visible:border-teal focus-visible:ring-2 focus-visible:ring-teal/40"
 
-const PREVIEW_NOTE =
-  "This is a UI preview — no booking data is saved. In FixMate, the final amount is stored with the completed request and the customer is notified to pay."
+const SUBMIT_ERROR_FALLBACK =
+  "We could not complete this request. Please try again."
 
 export default function CompleteRequestDialog({ request, onConfirm, onClose }) {
   const [amount, setAmount] = useState(() =>
     request ? String(request.finalAmount ?? request.basePrice ?? "") : ""
   )
   const [error, setError] = useState("")
+  // Blocks a second submit while the API call is in flight, so the request
+  // can only be completed once.
+  const [submitting, setSubmitting] = useState(false)
 
   if (!request) return null
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+
+    if (submitting) return
 
     const parsed = Number.parseFloat(amount)
     if (!amount.trim() || Number.isNaN(parsed) || parsed <= 0) {
@@ -38,11 +44,25 @@ export default function CompleteRequestDialog({ request, onConfirm, onClose }) {
       return
     }
 
-    onConfirm(request, parsed)
+    setSubmitting(true)
+    setError("")
+
+    try {
+      await onConfirm(request, parsed)
+    } catch (submitError) {
+      setError(toErrorMessage(submitError, SUBMIT_ERROR_FALLBACK))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+    <Dialog
+      open
+      onOpenChange={(open) =>
+        !open && !submitting ? onClose() : undefined
+      }
+    >
       <DialogContent aria-label="Mark request as completed">
         <DialogHeader>
           <DialogTitle>Mark Request as Completed</DialogTitle>
@@ -103,18 +123,26 @@ export default function CompleteRequestDialog({ request, onConfirm, onClose }) {
             role="note"
             className="rounded-xl border border-teal/30 bg-teal/10 px-4 py-3 text-xs leading-relaxed text-teal-hover"
           >
-            {PREVIEW_NOTE}
+            The final amount is saved with the completed request and the
+            customer can review it from their dashboard.
           </div>
 
           <DialogFooter className="mt-1">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={submitting}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={submitting}
+              aria-busy={submitting || undefined}
               className="bg-teal text-white hover:bg-teal-hover"
             >
-              Mark Completed
+              {submitting ? "Completing…" : "Mark Completed"}
             </Button>
           </DialogFooter>
         </form>
