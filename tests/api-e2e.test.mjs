@@ -1237,3 +1237,196 @@ describe("Admin dashboard statistics", () => {
   })
 })
 
+// Admin user management (GET /api/admin/users + PATCH /api/admin/users/:id).
+//
+// Runs last: the statistics block has already promoted techB to admin, so
+// its session drives the role switch without another sign-up. The role it
+// grants is rolled back before the suite-wide cleanup removes the fixture.
+describe("Admin user management", () => {
+  let admin = null
+  let adminId = null
+  let customerId = null
+  const ALLOWED_ROLES = ["customer", "technician", "admin"]
+
+  before(async () => {
+    const token = await getJwt(ctx.techB.cookie)
+    admin = { token, claims: decodeJwtPayload(token) }
+    assert.equal(admin.claims.role, "admin")
+
+    const adminDoc = await ctx.db
+      .collection("user")
+      .findOne({ email: TECH_B.email })
+    const customerDoc = await ctx.db
+      .collection("user")
+      .findOne({ email: CUSTOMER.email })
+    assert.ok(adminDoc, "the admin fixture account must exist")
+    assert.ok(customerDoc, "the customer fixture account must exist")
+
+    adminId = String(adminDoc._id)
+    customerId = String(customerDoc._id)
+  })
+
+  it("rejects GET /api/admin/users without a token", async () => {
+    const { status, body } = await api("GET", "/api/admin/users")
+    assert.equal(status, 401)
+    assert.equal(body.success, undefined)
+  })
+
+  it("rejects GET /api/admin/users for a customer account", async () => {
+    const { status } = await api("GET", "/api/admin/users", ctx.customer.token)
+    assert.equal(status, 403)
+  })
+
+  it("rejects GET /api/admin/users for a technician account", async () => {
+    const { status } = await api("GET", "/api/admin/users", ctx.techA.token)
+    assert.equal(status, 403)
+  })
+
+  it("lists every registered account with only allowed roles", async () => {
+    const { status, body } = await api("GET", "/api/admin/users", admin.token)
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.count, body.users.length)
+    assert.ok(body.count >= 3)
+
+    const emails = new Set(body.users.map((user) => user.email))
+    for (const account of [TECH_A, TECH_B, CUSTOMER]) {
+      assert.ok(emails.has(account.email), `${account.email} must be listed`)
+    }
+
+    for (const user of body.users) {
+      assert.equal(typeof user.id, "string")
+      assert.ok(user.id.length > 0)
+      assert.equal(typeof user.name, "string")
+      assert.equal(typeof user.email, "string")
+      assert.ok(
+        ALLOWED_ROLES.includes(user.role),
+        `unexpected role ${JSON.stringify(user.role)}`
+      )
+      // Credentials must never be part of the admin payload.
+      assert.equal(user.password, undefined)
+    }
+  })
+
+  it("rejects a PATCH with an invalid user id", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      "/api/admin/users/not-an-object-id",
+      admin.token,
+      { role: "admin" }
+    )
+    assert.equal(status, 400)
+    assert.equal(body.success, false)
+  })
+
+  it("rejects a PATCH with a role outside the allowed set", async () => {
+    const payloads = [
+      {},
+      { role: "superadmin" },
+      { role: "" },
+      { role: 123 },
+      { role: null },
+      { role: ["admin"] },
+    ]
+
+    for (const payload of payloads) {
+      const { status } = await api(
+        "PATCH",
+        `/api/admin/users/${customerId}`,
+        admin.token,
+        payload
+      )
+      assert.equal(
+        status,
+        400,
+        `payload ${JSON.stringify(payload)} must be rejected`
+      )
+    }
+  })
+
+  it("rejects a PATCH from a customer account", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/users/${customerId}`,
+      ctx.customer.token,
+      { role: "technician" }
+    )
+    assert.equal(status, 403)
+  })
+
+  it("rejects a PATCH from a technician account", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/users/${customerId}`,
+      ctx.techA.token,
+      { role: "technician" }
+    )
+    assert.equal(status, 403)
+  })
+
+  it("prevents an admin from changing their own role", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/users/${adminId}`,
+      admin.token,
+      { role: "customer" }
+    )
+    assert.equal(status, 403)
+    assert.equal(body.success, false)
+
+    const stored = await ctx.db
+      .collection("user")
+      .findOne({ _id: new ObjectId(adminId) })
+    assert.equal(stored.role, "admin")
+  })
+
+  it("returns 404 for an unknown user id", async () => {
+    const { status } = await api(
+      "PATCH",
+      `/api/admin/users/${new ObjectId().toString()}`,
+      admin.token,
+      { role: "technician" }
+    )
+    assert.equal(status, 404)
+  })
+
+  it("updates another account's role and persists it", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/users/${customerId}`,
+      admin.token,
+      { role: "technician" }
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.user.id, customerId)
+    assert.equal(body.user.role, "technician")
+
+    const stored = await ctx.db
+      .collection("user")
+      .findOne({ _id: new ObjectId(customerId) })
+    assert.equal(stored.role, "technician")
+
+    const list = await api("GET", "/api/admin/users", admin.token)
+    const listed = list.body.users.find((user) => user.id === customerId)
+    assert.ok(listed, "the updated account must still be listed")
+    assert.equal(listed.role, "technician")
+  })
+
+  it("restores the account to its original role", async () => {
+    const { status, body } = await api(
+      "PATCH",
+      `/api/admin/users/${customerId}`,
+      admin.token,
+      { role: "customer" }
+    )
+    assert.equal(status, 200)
+    assert.equal(body.user.role, "customer")
+
+    const stored = await ctx.db
+      .collection("user")
+      .findOne({ _id: new ObjectId(customerId) })
+    assert.equal(stored.role, "customer")
+  })
+})
+

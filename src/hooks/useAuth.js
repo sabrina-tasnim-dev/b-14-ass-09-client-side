@@ -32,6 +32,7 @@ export function useAuth() {
           setAuth({
             status: "authenticated",
             user: {
+              id: user.id ?? null,
               name: user.name ?? user.email ?? "User",
               email: user.email ?? "",
               image: user.image ?? null,
