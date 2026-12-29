@@ -1,9 +1,18 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { AlertTriangle, CheckCircle2, Clock, X } from "lucide-react"
+import Link from "next/link"
+import { useRef, useState } from "react"
+import { AlertTriangle, CheckCircle2, Clock, Lock, X } from "lucide-react"
 import AddServiceForm from "@/components/dashboard/technician/AddServiceForm"
+import AddServiceSkeleton from "@/components/dashboard/technician/AddServiceSkeleton"
 import ApprovalStatusBadge from "@/components/dashboard/technician/ApprovalStatusBadge"
+import { useAuth } from "@/hooks/useAuth"
+import {
+  createService,
+  isAuthError,
+  isForbiddenError,
+  toErrorMessage,
+} from "@/lib/my-services"
 import {
   validateAddServiceForm,
   validateServiceImage,
@@ -64,7 +73,7 @@ function ErrorBanner({ message, onDismiss }) {
   )
 }
 
-function SuccessBanner({ onDismiss }) {
+function SuccessBanner({ message, onDismiss }) {
   return (
     <div
       role="status"
@@ -75,10 +84,7 @@ function SuccessBanner({ onDismiss }) {
         <p className="text-sm font-semibold">
           Service submitted for admin approval.
         </p>
-        <p className="mt-0.5 text-xs">
-          It will stay Pending and hidden from customers until an admin
-          approves it. This is a UI preview — no data has been saved yet.
-        </p>
+        <p className="mt-0.5 text-xs">{message}</p>
       </div>
       <button
         type="button"
@@ -92,38 +98,93 @@ function SuccessBanner({ onDismiss }) {
   )
 }
 
-export default function AddServicePage({ technician }) {
+function AccessPanel({ variant }) {
+  const signedOut = variant === "signed-out"
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <header>
+        <h2 className="text-2xl font-semibold text-navy">Add New Service</h2>
+        <p className="mt-1.5 text-sm text-ash">
+          Create a new listing so customers can book your repair services.
+        </p>
+      </header>
+
+      <div className="rounded-xl border border-line bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(36,59,83,0.06)]">
+        <span
+          className={
+            signedOut
+              ? "mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger"
+              : "mx-auto flex size-12 items-center justify-center rounded-full bg-amber-100 text-amber-700"
+          }
+        >
+          {signedOut ? (
+            <AlertTriangle className="size-6" aria-hidden="true" />
+          ) : (
+            <Lock className="size-6" aria-hidden="true" />
+          )}
+        </span>
+        <h3 className="mt-4 text-base font-semibold text-navy">
+          {signedOut
+            ? "Please sign in to add a service"
+            : "Technician account required"}
+        </h3>
+        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ash">
+          {signedOut
+            ? "Your session has expired. Sign in again to create a new listing."
+            : "Only technician accounts can create service listings. Switch to your technician profile to continue."}
+        </p>
+        <ButtonLink
+          href={signedOut ? "/sign-in" : "/dashboard"}
+          label={signedOut ? "Sign In" : "Back to Dashboard"}
+        />
+      </div>
+    </div>
+  )
+}
+
+function ButtonLink({ href, label }) {
+  return (
+    <Link
+      href={href}
+      className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-teal px-5 text-sm font-medium text-white transition-colors hover:bg-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40"
+    >
+      {label}
+    </Link>
+  )
+}
+
+function readImageAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () =>
+      reject(new Error("We could not read that image. Please try another file."))
+    reader.readAsDataURL(file)
+  })
+}
+
+export default function AddServicePage() {
+  const auth = useAuth()
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState("idle")
   const [formError, setFormError] = useState("")
+  const [successMessage, setSuccessMessage] = useState("")
   const [imagePreview, setImagePreview] = useState(null)
   const [imageFileName, setImageFileName] = useState("")
   const [imageError, setImageError] = useState("")
+  const [sessionExpired, setSessionExpired] = useState(false)
+  const [forbidden, setForbidden] = useState(false)
 
   const fileInputRef = useRef(null)
-  const imagePreviewRef = useRef(null)
+  // Guards against a double submit before the button re-renders as disabled.
+  const submittingRef = useRef(false)
 
-  useEffect(() => {
-    imagePreviewRef.current = imagePreview
-  }, [imagePreview])
-
-  useEffect(() => {
-    return () => {
-      if (imagePreviewRef.current) {
-        URL.revokeObjectURL(imagePreviewRef.current)
-      }
-    }
-  }, [])
-
-  function clearImagePreview() {
-    if (imagePreviewRef.current) {
-      URL.revokeObjectURL(imagePreviewRef.current)
-      imagePreviewRef.current = null
-    }
+  function clearImage() {
     setImagePreview(null)
     setImageFileName("")
-    if (fileInputRef.current) fileInputRef.current.value = ""
+    setImageError("")
   }
 
   function updateField(field, value) {
@@ -136,9 +197,10 @@ export default function AddServicePage({ technician }) {
     })
     setStatus("idle")
     setFormError("")
+    setSuccessMessage("")
   }
 
-  function handleImageChange(event) {
+  async function handleImageChange(event) {
     const file = event.target.files?.[0]
     if (!file) return
 
@@ -149,51 +211,119 @@ export default function AddServicePage({ technician }) {
       return
     }
 
-    const nextUrl = URL.createObjectURL(file)
-    setImagePreview((current) => {
-      if (current) URL.revokeObjectURL(current)
-      return nextUrl
-    })
-    imagePreviewRef.current = nextUrl
-    setImageFileName(file.name)
-    setImageError("")
-    setStatus("idle")
-    setFormError("")
+    try {
+      // The preview doubles as the payload: the API stores the image as a
+      // data URL, so there is no separate upload step to manage.
+      const dataUrl = await readImageAsDataUrl(file)
+      setImagePreview(dataUrl)
+      setImageFileName(file.name)
+      setImageError("")
+      setStatus("idle")
+      setFormError("")
+      setSuccessMessage("")
+    } catch (readError) {
+      setImageError(readError.message)
+      event.target.value = ""
+    }
   }
 
   function handleRemoveImage() {
-    clearImagePreview()
-    setImageError("")
+    clearImage()
     setStatus("idle")
     setFormError("")
+    setSuccessMessage("")
+    if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (submittingRef.current || status === "submitting") return
 
     const fieldErrors = validateAddServiceForm(form)
     setErrors(fieldErrors)
 
-    const missingImage = !imagePreviewRef.current
+    const missingImage = !imagePreview
     setImageError(missingImage ? validateServiceImage(null) : "")
 
     if (Object.keys(fieldErrors).length > 0 || missingImage) {
       setStatus("error")
       setFormError("Please fix the highlighted fields and try again.")
+      setSuccessMessage("")
       return
     }
 
     setFormError("")
-    setStatus("success")
+    setSuccessMessage("")
+    setStatus("submitting")
+    submittingRef.current = true
+
+    try {
+      await createService({
+        title: form.title.trim(),
+        category: form.category,
+        description: form.description.trim(),
+        image: imagePreview,
+        basePrice: form.basePrice.trim(),
+        estimatedDuration: form.estimatedDuration.trim(),
+        serviceMode: form.serviceMode,
+        serviceArea: form.serviceArea.trim(),
+      })
+
+      setForm(EMPTY_FORM)
+      setErrors({})
+      clearImage()
+      setStatus("success")
+      setSuccessMessage(
+        `${form.title.trim()} is now waiting for admin approval and stays hidden from customers until it is approved.`
+      )
+    } catch (error) {
+      // An expired session or a non-technician account replaces the form
+      // with the matching access panel instead of a generic failure.
+      if (isAuthError(error)) {
+        setSessionExpired(true)
+        return
+      }
+      if (isForbiddenError(error)) {
+        setForbidden(true)
+        return
+      }
+
+      setStatus("error")
+      setFormError(
+        toErrorMessage(
+          error,
+          "We couldn't submit the service. Please try again."
+        )
+      )
+    } finally {
+      submittingRef.current = false
+    }
   }
 
   function handleCancel() {
     setForm(EMPTY_FORM)
     setErrors({})
-    clearImagePreview()
-    setImageError("")
+    clearImage()
     setStatus("idle")
     setFormError("")
+    setSuccessMessage("")
+  }
+
+  if (auth.status === "loading") {
+    return <AddServiceSkeleton />
+  }
+
+  if (sessionExpired || auth.status !== "authenticated") {
+    return <AccessPanel variant="signed-out" />
+  }
+
+  if (forbidden || auth.user?.role !== "technician") {
+    return <AccessPanel variant="forbidden" />
+  }
+
+  const technician = {
+    name: auth.user.name,
+    email: auth.user.email,
   }
 
   return (
@@ -218,13 +348,20 @@ export default function AddServicePage({ technician }) {
       ) : null}
 
       {status === "success" ? (
-        <SuccessBanner onDismiss={() => setStatus("idle")} />
+        <SuccessBanner
+          message={successMessage}
+          onDismiss={() => {
+            setStatus("idle")
+            setSuccessMessage("")
+          }}
+        />
       ) : null}
 
       <AddServiceForm
         technician={technician}
         form={form}
         errors={errors}
+        submitting={status === "submitting"}
         imagePreview={imagePreview}
         imageFileName={imageFileName}
         imageError={imageError}

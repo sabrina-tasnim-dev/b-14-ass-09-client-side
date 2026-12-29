@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, Home, ImageUp, Lock, Store, X } from "lucide-react"
+import { ChevronDown, Home, ImageUp, Loader2, Lock, Store, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -99,6 +99,7 @@ export default function AddServiceForm({
   technician,
   form,
   errors,
+  submitting = false,
   imagePreview,
   imageFileName,
   imageError,
@@ -118,6 +119,7 @@ export default function AddServiceForm({
       noValidate
       onSubmit={onSubmit}
       aria-label="Add service form"
+      aria-busy={submitting || undefined}
       className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
@@ -534,6 +536,7 @@ export default function AddServiceForm({
           type="button"
           variant="outline"
           onClick={onCancel}
+          disabled={submitting}
           className="h-10 w-full border-line bg-white px-5 text-navy hover:bg-surface sm:w-auto"
         >
           <X aria-hidden="true" />
@@ -541,9 +544,18 @@ export default function AddServiceForm({
         </Button>
         <Button
           type="submit"
+          disabled={submitting}
+          aria-busy={submitting || undefined}
           className="h-10 w-full bg-teal px-5 text-white hover:bg-teal-hover sm:w-auto"
         >
-          Submit Service
+          {submitting ? (
+            <>
+              <Loader2 className="animate-spin" aria-hidden="true" />
+              Submitting...
+            </>
+          ) : (
+            "Submit Service"
+          )}
         </Button>
       </div>
     </form>

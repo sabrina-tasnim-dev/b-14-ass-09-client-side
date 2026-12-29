@@ -8,7 +8,7 @@ import { serviceModeLabel } from "@/lib/services"
 import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
 import { cn } from "cn"
 
-function AvailabilityToggle({ service, onToggle }) {
+function AvailabilityToggle({ service, onToggle, disabled = false }) {
   const available = service.isAvailable
 
   return (
@@ -16,10 +16,12 @@ function AvailabilityToggle({ service, onToggle }) {
       type="button"
       role="switch"
       aria-checked={available}
+      aria-busy={disabled || undefined}
+      disabled={disabled}
       aria-label={`Mark ${service.title} as ${available ? "unavailable" : "available"}`}
       onClick={() => onToggle(service)}
       className={cn(
-        "inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-teal/40",
+        "inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-teal/40 disabled:cursor-wait disabled:opacity-60",
         available ? "justify-end bg-teal" : "justify-start bg-line"
       )}
     >
@@ -28,7 +30,9 @@ function AvailabilityToggle({ service, onToggle }) {
   )
 }
 
-function ServiceActions({ service, onView, onEdit, onDelete, onToggle }) {
+function ServiceActions({ service, busyId, onView, onEdit, onDelete, onToggle }) {
+  const disabled = busyId === service.id
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -36,6 +40,7 @@ function ServiceActions({ service, onView, onEdit, onDelete, onToggle }) {
         variant="ghost"
         size="xs"
         onClick={() => onView(service)}
+        disabled={disabled}
         className="text-teal-hover hover:bg-teal-light/40 hover:text-teal-hover"
       >
         <Eye aria-hidden="true" />
@@ -46,6 +51,7 @@ function ServiceActions({ service, onView, onEdit, onDelete, onToggle }) {
         variant="ghost"
         size="xs"
         onClick={() => onEdit(service)}
+        disabled={disabled}
         className="text-navy hover:bg-surface hover:text-navy"
       >
         <Pencil aria-hidden="true" />
@@ -56,17 +62,22 @@ function ServiceActions({ service, onView, onEdit, onDelete, onToggle }) {
         variant="ghost"
         size="xs"
         onClick={() => onDelete(service)}
+        disabled={disabled}
         className="text-danger hover:bg-danger/10 hover:text-danger"
       >
         <Trash2 aria-hidden="true" />
         Delete
       </Button>
-      <AvailabilityToggle service={service} onToggle={onToggle} />
+      <AvailabilityToggle
+        service={service}
+        onToggle={onToggle}
+        disabled={disabled}
+      />
     </div>
   )
 }
 
-function ServicesTable({ services, onView, onEdit, onDelete, onToggle }) {
+function ServicesTable({ services, busyId, onView, onEdit, onDelete, onToggle }) {
   return (
     <div className="hidden md:block">
       <table className="w-full table-fixed text-left text-sm">
@@ -130,6 +141,7 @@ function ServicesTable({ services, onView, onEdit, onDelete, onToggle }) {
               <td className="py-4 pl-3 pr-5 align-top">
                 <ServiceActions
                   service={service}
+                  busyId={busyId}
                   onView={onView}
                   onEdit={onEdit}
                   onDelete={onDelete}
@@ -144,7 +156,7 @@ function ServicesTable({ services, onView, onEdit, onDelete, onToggle }) {
   )
 }
 
-function ServiceCardList({ services, onView, onEdit, onDelete, onToggle }) {
+function ServiceCardList({ services, busyId, onView, onEdit, onDelete, onToggle }) {
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {services.map((service) => (
@@ -202,6 +214,7 @@ function ServiceCardList({ services, onView, onEdit, onDelete, onToggle }) {
           <div className="mt-3 border-t border-line pt-3">
             <ServiceActions
               service={service}
+              busyId={busyId}
               onView={onView}
               onEdit={onEdit}
               onDelete={onDelete}
@@ -216,6 +229,7 @@ function ServiceCardList({ services, onView, onEdit, onDelete, onToggle }) {
 
 export default function MyServicesList({
   services,
+  busyId = null,
   onView,
   onEdit,
   onDelete,
@@ -231,6 +245,7 @@ export default function MyServicesList({
       </div>
       <ServicesTable
         services={services}
+        busyId={busyId}
         onView={onView}
         onEdit={onEdit}
         onDelete={onDelete}
@@ -239,6 +254,7 @@ export default function MyServicesList({
       <div className="p-5 md:hidden">
         <ServiceCardList
           services={services}
+          busyId={busyId}
           onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}

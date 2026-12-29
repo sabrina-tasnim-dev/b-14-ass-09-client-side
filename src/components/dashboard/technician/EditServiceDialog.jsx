@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { AlertTriangle, ChevronDown } from "lucide-react"
+import { AlertTriangle, ChevronDown, Loader2 } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -15,13 +15,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SERVICE_CATEGORIES, SERVICE_MODES } from "@/components/dashboard/technician/AddServiceForm"
 import { serviceCategoryLabel } from "@/lib/my-services"
+import { validateAddServiceForm } from "@/lib/add-service-validation"
 import { cn } from "cn"
 
 const inputBaseClass =
   "h-10 rounded-lg border border-line bg-white px-3 text-sm text-navy transition-colors outline-none placeholder:text-ash focus-visible:border-teal focus-visible:ring-2 focus-visible:ring-teal/40"
-
-const SAVE_NOTE =
-  "This is a UI preview — no changes were saved. In FixMate, saving an edit returns the service to Pending until an admin re-approves it."
 
 function toFormValues(service) {
   if (!service) {
@@ -39,11 +37,11 @@ function toFormValues(service) {
   return {
     title: service.title,
     category: service.category,
-    basePrice: String(service.basePrice),
-    estimatedDuration: service.estimatedDuration,
+    basePrice: String(service.basePrice ?? ""),
+    estimatedDuration: String(service.estimatedDuration ?? ""),
     serviceMode: service.serviceMode,
-    serviceArea: service.serviceArea,
-    description: service.description,
+    serviceArea: service.serviceArea ?? "",
+    description: service.description ?? "",
   }
 }
 
@@ -58,9 +56,15 @@ function Field({ id, label, children, className }) {
   )
 }
 
-export default function EditServiceDialog({ service, onClose }) {
+export default function EditServiceDialog({
+  service,
+  isSubmitting = false,
+  error = "",
+  onSave,
+  onClose,
+}) {
   const [values, setValues] = useState(() => toFormValues(service))
-  const [note, setNote] = useState("")
+  const [errors, setErrors] = useState({})
 
   if (!service) return null
 
@@ -78,11 +82,40 @@ export default function EditServiceDialog({ service, onClose }) {
 
   function updateField(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
-    setNote("")
+    setErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    if (isSubmitting) return
+
+    const fieldErrors = validateAddServiceForm(values)
+    setErrors(fieldErrors)
+    if (Object.keys(fieldErrors).length > 0) return
+
+    onSave({
+      title: values.title.trim(),
+      category: values.category,
+      description: values.description.trim(),
+      basePrice: values.basePrice.trim(),
+      estimatedDuration: values.estimatedDuration.trim(),
+      serviceMode: values.serviceMode,
+      serviceArea: values.serviceArea.trim(),
+    })
   }
 
   return (
-    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+    <Dialog
+      open
+      onOpenChange={(open) =>
+        !open && !isSubmitting ? onClose() : undefined
+      }
+    >
       <DialogContent aria-label="Edit service" className="max-w-xl">
         <DialogHeader>
           <DialogTitle>Edit Service</DialogTitle>
@@ -103,14 +136,7 @@ export default function EditServiceDialog({ service, onClose }) {
           </p>
         </div>
 
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            setNote(SAVE_NOTE)
-          }}
-          className="mt-5 flex flex-col gap-4"
-        >
+        <form noValidate onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="edit-title" label="Service Title" className="sm:col-span-2">
               <Input
@@ -118,9 +144,20 @@ export default function EditServiceDialog({ service, onClose }) {
                 name="title"
                 type="text"
                 value={values.title}
+                disabled={isSubmitting}
+                aria-invalid={errors.title ? true : undefined}
                 onChange={(event) => updateField("title", event.target.value)}
-                className={inputBaseClass}
+                className={cn(
+                  inputBaseClass,
+                  errors.title &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+                )}
               />
+              {errors.title ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.title}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-category" label="Category">
@@ -129,10 +166,14 @@ export default function EditServiceDialog({ service, onClose }) {
                   id="edit-category"
                   name="category"
                   value={values.category}
+                  disabled={isSubmitting}
+                  aria-invalid={errors.category ? true : undefined}
                   onChange={(event) => updateField("category", event.target.value)}
                   className={cn(
                     inputBaseClass,
-                    "appearance-none py-2.5 pr-9"
+                    "appearance-none py-2.5 pr-9",
+                    errors.category &&
+                      "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
                   )}
                 >
                   {categoryOptions.map((option) => (
@@ -143,6 +184,11 @@ export default function EditServiceDialog({ service, onClose }) {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ash" aria-hidden="true" />
               </div>
+              {errors.category ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.category}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-basePrice" label="Base Price">
@@ -159,10 +205,22 @@ export default function EditServiceDialog({ service, onClose }) {
                   type="text"
                   inputMode="decimal"
                   value={values.basePrice}
+                  disabled={isSubmitting}
+                  aria-invalid={errors.basePrice ? true : undefined}
                   onChange={(event) => updateField("basePrice", event.target.value)}
-                  className={cn(inputBaseClass, "pl-7")}
+                  className={cn(
+                    inputBaseClass,
+                    "pl-7",
+                    errors.basePrice &&
+                      "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+                  )}
                 />
               </div>
+              {errors.basePrice ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.basePrice}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-duration" label="Estimated Duration">
@@ -171,11 +229,22 @@ export default function EditServiceDialog({ service, onClose }) {
                 name="estimatedDuration"
                 type="text"
                 value={values.estimatedDuration}
+                disabled={isSubmitting}
+                aria-invalid={errors.estimatedDuration ? true : undefined}
                 onChange={(event) =>
                   updateField("estimatedDuration", event.target.value)
                 }
-                className={inputBaseClass}
+                className={cn(
+                  inputBaseClass,
+                  errors.estimatedDuration &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+                )}
               />
+              {errors.estimatedDuration ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.estimatedDuration}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-mode" label="Service Mode">
@@ -184,10 +253,17 @@ export default function EditServiceDialog({ service, onClose }) {
                   id="edit-mode"
                   name="serviceMode"
                   value={values.serviceMode}
+                  disabled={isSubmitting}
+                  aria-invalid={errors.serviceMode ? true : undefined}
                   onChange={(event) =>
                     updateField("serviceMode", event.target.value)
                   }
-                  className={cn(inputBaseClass, "appearance-none py-2.5 pr-9")}
+                  className={cn(
+                    inputBaseClass,
+                    "appearance-none py-2.5 pr-9",
+                    errors.serviceMode &&
+                      "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+                  )}
                 >
                   {SERVICE_MODES.map((mode) => (
                     <option key={mode.value} value={mode.value}>
@@ -197,6 +273,11 @@ export default function EditServiceDialog({ service, onClose }) {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ash" aria-hidden="true" />
               </div>
+              {errors.serviceMode ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.serviceMode}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-area" label="Service Area" className="sm:col-span-2">
@@ -205,9 +286,20 @@ export default function EditServiceDialog({ service, onClose }) {
                 name="serviceArea"
                 type="text"
                 value={values.serviceArea}
+                disabled={isSubmitting}
+                aria-invalid={errors.serviceArea ? true : undefined}
                 onChange={(event) => updateField("serviceArea", event.target.value)}
-                className={inputBaseClass}
+                className={cn(
+                  inputBaseClass,
+                  errors.serviceArea &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
+                )}
               />
+              {errors.serviceArea ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.serviceArea}
+                </p>
+              ) : null}
             </Field>
 
             <Field id="edit-description" label="Description" className="sm:col-span-2">
@@ -216,33 +308,56 @@ export default function EditServiceDialog({ service, onClose }) {
                 name="description"
                 rows={4}
                 value={values.description}
+                disabled={isSubmitting}
+                aria-invalid={errors.description ? true : undefined}
                 onChange={(event) => updateField("description", event.target.value)}
                 className={cn(
                   inputBaseClass,
-                  "min-h-24 resize-y py-2.5 leading-relaxed"
+                  "min-h-24 resize-y py-2.5 leading-relaxed",
+                  errors.description &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
                 )}
               />
+              {errors.description ? (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {errors.description}
+                </p>
+              ) : null}
             </Field>
           </div>
 
-          {note ? (
-            <div
-              role="status"
-              className="rounded-xl border border-teal/30 bg-teal/10 px-4 py-3 text-xs leading-relaxed text-teal-hover"
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-lg bg-danger/10 px-3 py-2 text-xs leading-relaxed text-danger"
             >
-              {note}
-            </div>
+              {error}
+            </p>
           ) : null}
 
           <DialogFooter className="mt-1">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="bg-teal text-white hover:bg-teal-hover"
             >
-              Save Changes
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  Saving...
+                </>
+              ) : (
+                "Save Changes"
+              )}
             </Button>
           </DialogFooter>
         </form>

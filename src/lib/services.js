@@ -1,4 +1,4 @@
-import mockServices from "@/data/services";
+import { ApiError, apiPublicFetch } from "@/lib/api";
 
 // Service mode options, shared by the filter pills and the service cards.
 export const SERVICE_MODES = [
@@ -11,33 +11,52 @@ export function serviceModeLabel(value) {
   return SERVICE_MODES.find((mode) => mode.value === value)?.label ?? value;
 }
 
-// Returns the services the public listing may show (approved only).
-// The availability toggle is applied on top by filterServices.
-// TODO: Replace the mock data + delay with a real API request later, e.g.
-// `const res = await fetch("/api/services"); return res.json();`
-export async function getServices() {
-  // Small delay so the loading skeleton is visible with mock data.
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  return mockServices.filter((service) => service.approvalStatus === "approved");
+// The API stores services with a Mongo `_id`; the UI links and keys use `id`.
+export function normalizeService(service) {
+  if (!service || typeof service !== "object") return null;
+  const { _id, ...rest } = service;
+  return { ...rest, id: _id ?? rest.id };
 }
 
-// Single service lookup for the details page (/services/[id]).
-// Returns null when the id does not exist so the page can call notFound().
-// TODO: Replace with an API request later, e.g.
-// `const res = await fetch(\`/api/services/${id}\`); return res.json();`
+function normalizeServiceList(payload) {
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.services)
+      ? payload.services
+      : [];
+
+  return list.map(normalizeService).filter(Boolean);
+}
+
+// Approved and available services from GET /api/services. The availability
+// toggle is applied on top by filterServices.
+export async function getServices() {
+  const payload = await apiPublicFetch("/api/services");
+  return normalizeServiceList(payload);
+}
+
+// Single service lookup for the details page (/services/[id]) via
+// GET /api/services/:id. Returns null when the service does not exist (or the
+// id is not a valid one) so the page can call notFound().
 export async function getServiceById(id) {
-  return mockServices.find((service) => service.id === id) ?? null;
+  try {
+    const payload = await apiPublicFetch(
+      `/api/services/${encodeURIComponent(id)}`
+    );
+    return normalizeService(payload?.service);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 // Up to `limit` related services for the details page: same category first,
-// then other approved services. The current service is never included.
-// TODO: Replace with an API request later, e.g.
-// `const res = await fetch(\`/api/services/${id}/related\`); return res.json();`
+// then the other public services. The current service is never included.
 export async function getRelatedServices(service, limit = 3) {
-  const candidates = mockServices.filter(
-    (item) =>
-      item.id !== service.id && item.approvalStatus === "approved"
-  );
+  const services = await getServices();
+  const candidates = services.filter((item) => item.id !== service.id);
   const sameCategory = candidates.filter(
     (item) => item.category === service.category
   );

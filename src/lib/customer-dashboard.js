@@ -73,9 +73,21 @@ export function formatCurrency(amount, currency = "USD") {
   }).format(amount);
 }
 
-export function formatDate(isoDate) {
-  if (!isoDate) return "—";
-  return new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-US", {
+// Accepts a bare "YYYY-MM-DD" (preferred dates, mock data) as well as the
+// full ISO timestamps the API stores for createdAt and paidAt.
+export function formatDate(value) {
+  if (!value) return "—";
+
+  const date =
+    value instanceof Date
+      ? value
+      : typeof value === "string" && value.includes("T")
+        ? new Date(value)
+        : new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",

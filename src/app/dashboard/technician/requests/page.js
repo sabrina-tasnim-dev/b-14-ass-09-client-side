@@ -1,5 +1,4 @@
 import ServiceRequestsPage from "@/components/dashboard/technician/ServiceRequestsPage"
-import { serviceRequests } from "@/data/technician-dashboard"
 
 export const metadata = {
   title: "Service Requests | FixMate",
@@ -8,5 +7,5 @@ export const metadata = {
 }
 
 export default function ServiceRequestsRoute() {
-  return <ServiceRequestsPage requests={serviceRequests} />
+  return <ServiceRequestsPage />
 }

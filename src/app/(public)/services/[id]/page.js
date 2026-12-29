@@ -10,7 +10,15 @@ import RelatedServices from "@/components/services/RelatedServices";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const service = await getServiceById(id);
+
+  let service;
+  try {
+    service = await getServiceById(id);
+  } catch {
+    // The API is unreachable: the page itself renders the error state, so
+    // metadata only needs a neutral title instead of failing the request.
+    return { title: "Service | FixMate" };
+  }
 
   if (!service) {
     return { title: "Service Not Found | FixMate" };
@@ -30,7 +38,14 @@ export default async function ServiceDetailsPage({ params }) {
     notFound();
   }
 
-  const relatedServices = await getRelatedServices(service);
+  // Related services are secondary: if that request fails, the main content
+  // still renders and the section is simply skipped.
+  let relatedServices = [];
+  try {
+    relatedServices = await getRelatedServices(service);
+  } catch {
+    relatedServices = [];
+  }
   const category = categories.find((item) => item.value === service.category);
   const features = Array.isArray(service.features) ? service.features : [];
 

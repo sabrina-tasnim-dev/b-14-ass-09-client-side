@@ -23,6 +23,7 @@ function RequestAmount({ request }) {
 
 function RequestActions({
   request,
+  busyId = null,
   onViewDetails,
   onAccept,
   onReject,
@@ -30,6 +31,9 @@ function RequestActions({
   onComplete,
 }) {
   const actions = getRequestActions(request.status)
+  // The row's decision is in flight: block the other buttons so a second
+  // click cannot race the first one to the API.
+  const decisionBusy = busyId === request.id
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -49,6 +53,8 @@ function RequestActions({
           type="button"
           size="xs"
           onClick={() => onAccept(request)}
+          disabled={decisionBusy}
+          aria-busy={decisionBusy || undefined}
           className="bg-teal text-white hover:bg-teal-hover"
         >
           <CheckCircle2 aria-hidden="true" />
@@ -62,6 +68,8 @@ function RequestActions({
           variant="ghost"
           size="xs"
           onClick={() => onReject(request)}
+          disabled={decisionBusy}
+          aria-busy={decisionBusy || undefined}
           className="text-danger hover:bg-danger/10 hover:text-danger"
         >
           <XCircle aria-hidden="true" />
@@ -96,7 +104,7 @@ function RequestActions({
   )
 }
 
-function RequestsTable({ requests, onViewDetails, onAccept, onReject, onStartWork, onComplete }) {
+function RequestsTable({ requests, busyId, onViewDetails, onAccept, onReject, onStartWork, onComplete }) {
   return (
     <div className="hidden md:block">
       <table className="w-full table-fixed text-left text-sm">
@@ -165,6 +173,7 @@ function RequestsTable({ requests, onViewDetails, onAccept, onReject, onStartWor
               <td className="py-4 pl-3 pr-5 align-top">
                 <RequestActions
                   request={request}
+                  busyId={busyId}
                   onViewDetails={onViewDetails}
                   onAccept={onAccept}
                   onReject={onReject}
@@ -180,7 +189,7 @@ function RequestsTable({ requests, onViewDetails, onAccept, onReject, onStartWor
   )
 }
 
-function RequestCardList({ requests, onViewDetails, onAccept, onReject, onStartWork, onComplete }) {
+function RequestCardList({ requests, busyId, onViewDetails, onAccept, onReject, onStartWork, onComplete }) {
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {requests.map((request) => (
@@ -249,6 +258,7 @@ function RequestCardList({ requests, onViewDetails, onAccept, onReject, onStartW
           <div className="mt-3 border-t border-line pt-3">
             <RequestActions
               request={request}
+              busyId={busyId}
               onViewDetails={onViewDetails}
               onAccept={onAccept}
               onReject={onReject}
@@ -264,6 +274,7 @@ function RequestCardList({ requests, onViewDetails, onAccept, onReject, onStartW
 
 export default function ServiceRequestsList({
   requests,
+  busyId = null,
   onViewDetails,
   onAccept,
   onReject,
@@ -271,6 +282,7 @@ export default function ServiceRequestsList({
   onComplete,
 }) {
   const actionProps = {
+    busyId,
     onViewDetails,
     onAccept,
     onReject,

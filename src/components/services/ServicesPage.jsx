@@ -13,6 +13,7 @@ import ServicesPageHeader from "./ServicesPageHeader";
 import ServiceFilters from "./ServiceFilters";
 import ServicesGrid from "./ServicesGrid";
 import ServicesEmptyState from "./ServicesEmptyState";
+import ServicesErrorState from "./ServicesErrorState";
 import ServicesPagination from "./ServicesPagination";
 import ServicesPageSkeleton from "./ServicesPageSkeleton";
 
@@ -61,20 +62,28 @@ export default function ServicesPage() {
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
 
-  // Services arrive through props all the way down to ServiceCard, so the
-  // mock source can later be swapped for an API response in getServices().
+  // Services arrive through props all the way down to ServiceCard, from the
+  // public GET /api/services request made in getServices().
   const [services, setServices] = useState(null);
+  const [error, setError] = useState(null);
   const [resetKey, setResetKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isActive = true;
-    getServices().then((data) => {
-      if (isActive) setServices(data);
-    });
+
+    getServices()
+      .then((data) => {
+        if (isActive) setServices(data);
+      })
+      .catch((requestError) => {
+        if (isActive) setError(requestError);
+      });
+
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const results = useMemo(() => {
     if (!services) return [];
@@ -109,7 +118,15 @@ export default function ServicesPage() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  if (services === null) {
+  // Clears the failed state and re-runs the request, showing the loading
+  // skeleton again while the retry is in flight.
+  function handleRetry() {
+    setServices(null);
+    setError(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  if (services === null && !error) {
     return <ServicesPageSkeleton />;
   }
 
@@ -129,7 +146,12 @@ export default function ServicesPage() {
         </div>
 
         <div id="services-results" className="mt-8 scroll-mt-20">
-          {results.length === 0 ? (
+          {error ? (
+            <ServicesErrorState
+              message={error.message}
+              onRetry={handleRetry}
+            />
+          ) : results.length === 0 ? (
             <ServicesEmptyState onClear={handleClearFilters} />
           ) : (
             <>

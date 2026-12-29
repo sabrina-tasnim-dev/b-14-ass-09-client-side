@@ -1,3 +1,6 @@
+import { ApiError, apiFetch } from "@/lib/api"
+import { normalizeService } from "@/lib/services"
+
 export const APPROVAL_FILTERS = [
   { value: "all", label: "All Statuses" },
   { value: "approved", label: "Approved" },
@@ -56,4 +59,95 @@ export function filterTechnicianServices(services, { q, approval, availability }
     }
     return true
   })
+}
+
+// The technician-facing API surface. Every call is authenticated, so the
+// backend scopes results to the signed-in technician and rejects anyone who
+// is not the owner of the service.
+function withServiceDefaults(service) {
+  return {
+    image: "",
+    description: "",
+    serviceArea: "",
+    technicianName: "",
+    technicianEmail: "",
+    approvalStatus: "pending",
+    isAvailable: true,
+    ...service,
+  }
+}
+
+function normalizeMyService(raw) {
+  const service = normalizeService(raw)
+  return service ? withServiceDefaults(service) : null
+}
+
+function normalizeMyServiceList(payload) {
+  const list = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.services)
+      ? payload.services
+      : []
+
+  return list.map(normalizeMyService).filter(Boolean)
+}
+
+// GET /api/services/mine — every listing owned by the signed-in technician.
+export async function getMyServices() {
+  const payload = await apiFetch("/api/services/mine")
+  return normalizeMyServiceList(payload)
+}
+
+// POST /api/services — creates a listing that starts as pending, so only an
+// admin can make it visible to customers.
+export async function createService(details) {
+  const payload = await apiFetch("/api/services", {
+    method: "POST",
+    body: details,
+  })
+  return normalizeMyService(payload?.service)
+}
+
+// PATCH /api/services/:id — detail edits. The backend returns the service
+// back to pending so an admin re-approves it.
+export async function updateServiceDetails(serviceId, details) {
+  const payload = await apiFetch(
+    `/api/services/${encodeURIComponent(serviceId)}`,
+    { method: "PATCH", body: details }
+  )
+  return normalizeMyService(payload?.service)
+}
+
+// PATCH /api/services/:id/availability — visibility toggle only; the approval
+// status is never changed by this call.
+export async function setServiceAvailability(serviceId, isAvailable) {
+  const payload = await apiFetch(
+    `/api/services/${encodeURIComponent(serviceId)}/availability`,
+    { method: "PATCH", body: { isAvailable } }
+  )
+  return normalizeMyService(payload?.service)
+}
+
+// DELETE /api/services/:id — owner only.
+export async function deleteService(serviceId) {
+  return apiFetch(`/api/services/${encodeURIComponent(serviceId)}`, {
+    method: "DELETE",
+  })
+}
+
+// 401 means the session is missing or expired, which the UI turns into a
+// sign-in prompt instead of a generic failure.
+export function isAuthError(error) {
+  return error instanceof ApiError && error.status === 401
+}
+
+// 403 means the session is valid but the account is not a technician.
+export function isForbiddenError(error) {
+  return error instanceof ApiError && error.status === 403
+}
+
+export function toErrorMessage(error, fallback) {
+  if (error instanceof ApiError && error.message) return error.message
+  if (error instanceof Error && error.message) return error.message
+  return fallback
 }

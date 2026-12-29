@@ -1,7 +1,6 @@
 // Pure selectors for the technician Service Requests page. They take the
-// `bookings` collection mock as an argument so the UI stays data-agnostic and
-// each call can later be swapped for an API response without touching the
-// components.
+// loaded booking list as an argument so the UI stays data-agnostic: the same
+// selectors run over the API response from /api/bookings/technician.
 
 export const REQUEST_STATUS_FILTERS = [
   { value: "all", label: "All Requests" },
@@ -23,8 +22,8 @@ const SUMMARY_KEYS = {
   rejected: "rejected",
 };
 
-// Header + summary card counts derived from the mock records so the numbers
-// always match the list. TODO: Replace with API-computed values later.
+// Header + summary card counts derived from the loaded records so the numbers
+// always match the list.
 export function getServiceRequestSummary(requests) {
   return requests.reduce(
     (acc, request) => {
@@ -67,8 +66,8 @@ export function filterServiceRequests(
   });
 }
 
-// Which UI actions a booking status exposes. The actions themselves only
-// update local UI state — no booking is written anywhere.
+// Which UI actions a booking status exposes. Accept and Reject are written
+// to the API by the page; Start Work and Complete are still local previews.
 export function getRequestActions(status) {
   if (status === "requested") return ["accept", "reject"];
   if (status === "accepted") return ["start"];
