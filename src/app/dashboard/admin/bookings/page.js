@@ -1,5 +1,4 @@
 import AdminBookingsPage from "@/components/dashboard/admin/bookings/AdminBookingsPage"
-import adminBookings from "@/data/admin-bookings"
 
 export const metadata = {
   title: "Manage Bookings | FixMate",
@@ -7,6 +6,8 @@ export const metadata = {
     "Monitor every booking made across the FixMate platform, with statuses and payment states at a glance.",
 }
 
+// The booking list is fetched client-side from GET /api/admin/bookings by
+// AdminBookingsPage, so the page only owns its metadata and shell.
 export default function AdminBookingsRoute() {
-  return <AdminBookingsPage bookings={adminBookings} />
+  return <AdminBookingsPage />
 }

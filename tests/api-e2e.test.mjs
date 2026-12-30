@@ -1699,3 +1699,214 @@ describe("Admin service review", () => {
   })
 })
 
+// Admin all bookings (GET /api/admin/bookings).
+//
+// Runs last: the earlier admin blocks have already promoted techB to admin,
+// so its session drives the read-only Manage Bookings list. The fixtures are
+// removed by this block's own cleanup.
+describe("Admin all bookings", () => {
+  const SEEDED_CUSTOMER = `admin-bookings-${stamp}@example.com`
+  const SEEDED_TECHNICIAN = `admin-bookings-tech-${stamp}@example.com`
+  const SEEDED_PASSWORD = "SuperSecret123!"
+  let admin = null
+  let seededIds = []
+
+  // Distinct creation times so the newest-first ordering is observable.
+  const SEEDED_BOOKINGS = [
+    { status: "requested", paymentStatus: "unpaid", finalAmount: null, daysAgo: 9 },
+    { status: "completed", paymentStatus: "paid", finalAmount: 140.5, daysAgo: 4 },
+    { status: "cancelled", paymentStatus: "failed", finalAmount: null, daysAgo: 2 },
+    { status: "in-progress", paymentStatus: "unpaid", finalAmount: null, daysAgo: 1 },
+  ]
+
+  function daysAgoDate(days) {
+    const date = new Date()
+    date.setDate(date.getDate() - days)
+    return date
+  }
+
+  function bookingDoc(spec) {
+    return {
+      serviceId: null,
+      serviceTitle: "Admin Bookings Fixture Screen",
+      serviceImage: TINY_IMAGE,
+      category: "smartphone",
+      basePrice: 49.5,
+      technicianName: "Fixture Technician",
+      technicianEmail: SEEDED_TECHNICIAN,
+      customerName: "Fixture Customer",
+      customerEmail: SEEDED_CUSTOMER,
+      customerPhone: "01700000000",
+      address: "1 Admin Road, Downtown",
+      preferredDate: plusDaysIso(3),
+      problemDescription:
+        "Fixture booking created for the admin all bookings suite.",
+      status: spec.status,
+      finalAmount: spec.finalAmount,
+      paymentStatus: spec.paymentStatus,
+      createdAt: daysAgoDate(spec.daysAgo),
+    }
+  }
+
+  before(async () => {
+    const token = await getJwt(ctx.techB.cookie)
+    admin = { token, claims: decodeJwtPayload(token) }
+    assert.equal(admin.claims.role, "admin")
+
+    const docs = SEEDED_BOOKINGS.map((spec, index) =>
+      // One fixture carries a credential field that must never be echoed.
+      index === 0 ? { ...bookingDoc(spec), password: SEEDED_PASSWORD } : bookingDoc(spec)
+    )
+
+    const insert = await ctx.db.collection("bookings").insertMany(docs)
+    seededIds = Object.values(insert.insertedIds).map((id) => String(id))
+    assert.equal(seededIds.length, SEEDED_BOOKINGS.length)
+  })
+
+  after(async () => {
+    if (!ctx.db) return
+    await ctx.db
+      .collection("bookings")
+      .deleteMany({ customerEmail: SEEDED_CUSTOMER })
+  })
+
+  it("rejects GET /api/admin/bookings without a token", async () => {
+    const { status, body } = await api("GET", "/api/admin/bookings")
+    assert.equal(status, 401)
+    assert.equal(body.success, undefined)
+  })
+
+  it("rejects GET /api/admin/bookings for a customer account", async () => {
+    const { status } = await api(
+      "GET",
+      "/api/admin/bookings",
+      ctx.customer.token
+    )
+    assert.equal(status, 403)
+  })
+
+  it("rejects GET /api/admin/bookings for a technician account", async () => {
+    const { status } = await api("GET", "/api/admin/bookings", ctx.techA.token)
+    assert.equal(status, 403)
+  })
+
+  it("lists every booking newest first with the table's fields", async () => {
+    const { status, body } = await api("GET", "/api/admin/bookings", admin.token)
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.equal(body.count, body.bookings.length)
+    assert.ok(body.count >= SEEDED_BOOKINGS.length)
+
+    const dated = body.bookings.filter((booking) => booking.createdAt)
+    for (let i = 0; i < dated.length; i += 1) {
+      const timestamp = Date.parse(dated[i].createdAt)
+      assert.ok(
+        Number.isFinite(timestamp),
+        `createdAt must be a parseable date, got ${dated[i].createdAt}`
+      )
+      if (i > 0) {
+        assert.ok(
+          Date.parse(dated[i - 1].createdAt) >= timestamp,
+          "bookings must be returned newest first"
+        )
+      }
+    }
+
+    for (const [index, id] of seededIds.entries()) {
+      const listed = body.bookings.find((booking) => booking._id === id)
+      assert.ok(listed, `booking ${id} must be listed for the admin`)
+
+      const spec = SEEDED_BOOKINGS[index]
+      assert.equal(listed.serviceTitle, "Admin Bookings Fixture Screen")
+      assert.equal(listed.category, "smartphone")
+      assert.equal(listed.customerName, "Fixture Customer")
+      assert.equal(listed.customerEmail, SEEDED_CUSTOMER)
+      assert.equal(listed.technicianName, "Fixture Technician")
+      assert.equal(listed.technicianEmail, SEEDED_TECHNICIAN)
+      assert.equal(typeof listed.basePrice, "number")
+      assert.equal(typeof listed.preferredDate, "string")
+      assert.equal(listed.status, spec.status)
+      assert.equal(listed.paymentStatus, spec.paymentStatus)
+      assert.equal(listed.finalAmount, spec.finalAmount)
+      assert.ok(Number.isFinite(Date.parse(listed.createdAt)))
+    }
+  })
+
+  it("never exposes credential fields on a booking payload", async () => {
+    const { status, body } = await api("GET", "/api/admin/bookings", admin.token)
+    assert.equal(status, 200)
+
+    for (const booking of body.bookings) {
+      assert.equal(booking.password, undefined)
+      assert.equal(booking.passwordHash, undefined)
+      assert.equal(booking.token, undefined)
+    }
+
+    const poisoned = body.bookings.find(
+      (booking) => booking._id === seededIds[0]
+    )
+    assert.ok(poisoned)
+    assert.notEqual(poisoned.password, SEEDED_PASSWORD)
+  })
+
+  it("supports the optional status filter", async () => {
+    const { status, body } = await api(
+      "GET",
+      "/api/admin/bookings?status=completed",
+      admin.token
+    )
+    assert.equal(status, 200)
+    assert.equal(body.success, true)
+    assert.ok(body.count > 0)
+    assert.ok(body.bookings.every((booking) => booking.status === "completed"))
+
+    const expected = await ctx.db
+      .collection("bookings")
+      .countDocuments({ status: "completed" })
+    assert.equal(body.count, expected)
+
+    const seededCompleted = SEEDED_BOOKINGS.find(
+      (spec) => spec.status === "completed"
+    )
+    assert.ok(seededCompleted)
+    assert.ok(
+      body.bookings.some(
+        (booking) =>
+          booking.customerEmail === SEEDED_CUSTOMER &&
+          booking.finalAmount === seededCompleted.finalAmount
+      ),
+      "the seeded completed booking must match the filter"
+    )
+  })
+
+  it("rejects an unknown status filter", async () => {
+    const { status, body } = await api(
+      "GET",
+      "/api/admin/bookings?status=archived",
+      admin.token
+    )
+    assert.equal(status, 400)
+    assert.equal(body.success, false)
+  })
+
+  it("keeps the list read-only across repeated requests", async () => {
+    const beforeDoc = await ctx.db
+      .collection("bookings")
+      .findOne({ _id: new ObjectId(seededIds[1]) })
+
+    const first = await api("GET", "/api/admin/bookings", admin.token)
+    const second = await api("GET", "/api/admin/bookings", admin.token)
+
+    assert.equal(first.status, 200)
+    assert.equal(second.status, 200)
+    assert.deepEqual(second.body.bookings, first.body.bookings)
+
+    const afterDoc = await ctx.db
+      .collection("bookings")
+      .findOne({ _id: new ObjectId(seededIds[1]) })
+    assert.equal(afterDoc.status, beforeDoc.status)
+    assert.equal(afterDoc.paymentStatus, beforeDoc.paymentStatus)
+    assert.equal(afterDoc.finalAmount, beforeDoc.finalAmount)
+  })
+})
+

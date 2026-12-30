@@ -52,7 +52,9 @@ function normalizeBooking(raw) {
   };
 }
 
-function normalizeBookingList(payload) {
+// Exported so the admin Manage Bookings page can reuse the same row shape
+// as the customer and technician booking lists.
+export function normalizeBookingList(payload) {
   const list = Array.isArray(payload)
     ? payload
     : Array.isArray(payload?.bookings)
