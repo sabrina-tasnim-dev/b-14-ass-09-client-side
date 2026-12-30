@@ -1,5 +1,4 @@
-import { formatCurrency } from "@/lib/customer-dashboard"
-import { demoPaymentSummary } from "@/data/payment-demo"
+import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
 
 function SummaryRow({ label, children }) {
   return (
@@ -10,28 +9,31 @@ function SummaryRow({ label, children }) {
   )
 }
 
-export default function PaymentSummaryCard() {
+// Renders the payment the API verified for the Stripe checkout session
+// (src/lib/payments.js). Every value comes from the stored payment record.
+export default function PaymentSummaryCard({ payment }) {
   const {
     serviceTitle,
     technicianName,
     amount,
     currency,
-    transactionReference,
-    bookingReference,
-    paymentDate,
-  } = demoPaymentSummary
+    transactionId,
+    bookingId,
+    checkoutSessionId,
+    paidAt,
+  } = payment
 
   return (
     <section
-      aria-label="Demo booking and payment summary"
+      aria-label="Booking and payment summary"
       className="mt-6 rounded-xl border border-line bg-surface"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
         <h2 className="text-sm font-semibold text-navy">
           Booking &amp; Payment Summary
         </h2>
-        <span className="rounded-full bg-orange/10 px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-orange">
-          Demo data
+        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-emerald-700">
+          Verified
         </span>
       </div>
 
@@ -43,23 +45,26 @@ export default function PaymentSummaryCard() {
         </SummaryRow>
         <SummaryRow label="Transaction reference">
           <span
-            title={transactionReference}
+            title={transactionId}
             className="inline-block max-w-40 truncate rounded-md border border-line bg-white px-2 py-1 font-mono text-xs text-navy"
           >
-            {transactionReference}
+            {transactionId}
           </span>
         </SummaryRow>
         <SummaryRow label="Booking reference">
-          <span className="inline-block rounded-md border border-line bg-white px-2 py-1 font-mono text-xs text-navy">
-            {bookingReference}
+          <span
+            title={bookingId}
+            className="inline-block max-w-40 truncate rounded-md border border-line bg-white px-2 py-1 font-mono text-xs text-navy"
+          >
+            {bookingId}
           </span>
         </SummaryRow>
-        <SummaryRow label="Payment date">{paymentDate}</SummaryRow>
+        <SummaryRow label="Payment date">{formatDate(paidAt)}</SummaryRow>
       </dl>
 
       <p className="border-t border-line px-4 py-3 text-xs leading-relaxed text-ash sm:px-5">
-        All values above are sample placeholders and do not represent a real
-        transaction.
+        Confirmed by Stripe for checkout session{" "}
+        <span className="font-mono break-all">{checkoutSessionId}</span>.
       </p>
     </section>
   )

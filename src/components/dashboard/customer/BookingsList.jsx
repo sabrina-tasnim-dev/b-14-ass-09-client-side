@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { CreditCard, Eye, XCircle } from "lucide-react"
+import { CreditCard, Eye, Loader2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   BookingStatusBadge,
@@ -12,9 +12,16 @@ import {
   formatDate,
 } from "@/lib/customer-dashboard"
 
-function BookingActions({ booking, onViewDetails, onCancelBooking }) {
+function BookingActions({
+  booking,
+  onViewDetails,
+  onCancelBooking,
+  onPayBooking,
+  payingId,
+}) {
   const showPaidBadge =
     booking.paymentStatus === "paid" && !canPayBooking(booking)
+  const isPaying = payingId === booking.id
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -46,10 +53,16 @@ function BookingActions({ booking, onViewDetails, onCancelBooking }) {
         <Button
           type="button"
           size="xs"
+          disabled={isPaying}
+          onClick={() => onPayBooking?.(booking)}
           className="bg-teal text-white hover:bg-teal-hover"
         >
-          <CreditCard aria-hidden="true" />
-          Pay Now
+          {isPaying ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <CreditCard aria-hidden="true" />
+          )}
+          {isPaying ? "Redirecting…" : "Pay Now"}
         </Button>
       ) : null}
 
@@ -82,7 +95,13 @@ function BookingAmount({ booking }) {
   )
 }
 
-function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
+function BookingsTable({
+  bookings,
+  onViewDetails,
+  onCancelBooking,
+  onPayBooking,
+  payingId,
+}) {
   return (
     <div className="hidden md:block">
       <table className="w-full table-fixed text-left text-sm">
@@ -140,6 +159,8 @@ function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
                   booking={booking}
                   onViewDetails={onViewDetails}
                   onCancelBooking={onCancelBooking}
+                  onPayBooking={onPayBooking}
+                  payingId={payingId}
                 />
               </td>
             </tr>
@@ -150,7 +171,13 @@ function BookingsTable({ bookings, onViewDetails, onCancelBooking }) {
   )
 }
 
-function BookingsCardList({ bookings, onViewDetails, onCancelBooking }) {
+function BookingsCardList({
+  bookings,
+  onViewDetails,
+  onCancelBooking,
+  onPayBooking,
+  payingId,
+}) {
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {bookings.map((booking) => (
@@ -209,6 +236,8 @@ function BookingsCardList({ bookings, onViewDetails, onCancelBooking }) {
               booking={booking}
               onViewDetails={onViewDetails}
               onCancelBooking={onCancelBooking}
+              onPayBooking={onPayBooking}
+              payingId={payingId}
             />
           </div>
         </li>
@@ -221,6 +250,8 @@ export default function BookingsList({
   bookings,
   onViewDetails,
   onCancelBooking,
+  onPayBooking,
+  payingId = null,
 }) {
   return (
     <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]">
@@ -234,12 +265,16 @@ export default function BookingsList({
         bookings={bookings}
         onViewDetails={onViewDetails}
         onCancelBooking={onCancelBooking}
+        onPayBooking={onPayBooking}
+        payingId={payingId}
       />
       <div className="p-5 md:hidden">
         <BookingsCardList
           bookings={bookings}
           onViewDetails={onViewDetails}
           onCancelBooking={onCancelBooking}
+          onPayBooking={onPayBooking}
+          payingId={payingId}
         />
       </div>
     </section>

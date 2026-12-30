@@ -1,8 +1,16 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { LayoutGrid, Receipt } from "lucide-react"
+import { AlertTriangle, LayoutGrid, Receipt } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PaymentStatusBadge } from "@/components/dashboard/customer/StatusBadge"
 import { formatCurrency, formatDate } from "@/lib/customer-dashboard"
+import {
+  getCustomerPayments,
+  isAuthError,
+  toErrorMessage,
+} from "@/lib/payments"
 
 function TransactionId({ transactionId }) {
   return (
@@ -121,7 +129,111 @@ function EmptyPayments() {
   )
 }
 
-export default function PaymentsPage({ payments }) {
+function PaymentsSkeleton() {
+  return (
+    <section
+      className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]"
+      aria-busy="true"
+      aria-label="Loading payment history"
+    >
+      <div className="border-b border-line px-5 py-4">
+        <span className="block h-4 w-40 animate-pulse rounded bg-surface" />
+        <span className="mt-2 block h-3 w-56 animate-pulse rounded bg-surface" />
+      </div>
+      <div className="divide-y divide-line">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex flex-wrap gap-4 px-5 py-4">
+            <span className="h-4 w-44 animate-pulse rounded bg-surface" />
+            <span className="h-4 w-28 animate-pulse rounded bg-surface" />
+            <span className="h-4 w-20 animate-pulse rounded bg-surface" />
+            <span className="h-4 w-32 animate-pulse rounded bg-surface" />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function PaymentsError({ error, onRetry }) {
+  const signedOut = isAuthError(error)
+
+  return (
+    <div
+      role="alert"
+      className="rounded-xl border border-line bg-white px-6 py-14 text-center shadow-[0_1px_3px_rgba(36,59,83,0.06)]"
+    >
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <AlertTriangle className="size-6" aria-hidden="true" />
+      </span>
+      <h3 className="mt-4 text-base font-semibold text-navy">
+        {signedOut
+          ? "Please sign in to view your payment history"
+          : "We couldn't load your payments"}
+      </h3>
+      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ash">
+        {signedOut
+          ? "Your session has expired. Sign in again to see your FixMate payments."
+          : toErrorMessage(
+              error,
+              "Something went wrong while fetching your payment history. Please try again."
+            )}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <Button
+          type="button"
+          onClick={onRetry}
+          className="bg-teal text-white hover:bg-teal-hover"
+        >
+          Try Again
+        </Button>
+        {signedOut ? (
+          <Button
+            type="button"
+            render={<Link href="/sign-in" />}
+            nativeButton={false}
+            variant="outline"
+            className="border-line bg-white text-navy hover:bg-surface"
+          >
+            Sign In
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export default function PaymentsPage() {
+  const [status, setStatus] = useState("loading")
+  const [payments, setPayments] = useState([])
+  const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    getCustomerPayments()
+      .then((list) => {
+        if (!active) return
+        setPayments(list)
+        setStatus("ready")
+      })
+      .catch((caught) => {
+        if (!active) return
+        setError(caught)
+        setStatus("error")
+      })
+
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
+
+  function handleRetry() {
+    setError(null)
+    setStatus("loading")
+    setReloadKey((key) => key + 1)
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -131,7 +243,11 @@ export default function PaymentsPage({ payments }) {
         </p>
       </header>
 
-      {payments.length === 0 ? (
+      {status === "loading" ? (
+        <PaymentsSkeleton />
+      ) : status === "error" ? (
+        <PaymentsError error={error} onRetry={handleRetry} />
+      ) : payments.length === 0 ? (
         <EmptyPayments />
       ) : (
         <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]">

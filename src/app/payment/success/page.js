@@ -1,39 +1,30 @@
-import { CircleCheckBig, History, LayoutDashboard } from "lucide-react"
-import PaymentResultPage from "@/components/payment/PaymentResultPage"
-import PaymentSummaryCard from "@/components/payment/PaymentSummaryCard"
+import { Suspense } from "react"
+import PaymentSuccessView from "@/components/payment/PaymentSuccessView"
 
 export const metadata = {
   title: "Payment Successful | FixMate",
   description:
-    "Demo confirmation screen shown after completing a FixMate booking checkout.",
+    "Confirmation screen shown after completing a FixMate booking checkout.",
 }
 
-const actions = [
-  {
-    href: "/dashboard/customer",
-    label: "Back to Customer Dashboard",
-    Icon: LayoutDashboard,
-    variant: "default",
-  },
-  {
-    href: "/dashboard/customer/payments",
-    label: "View Payment History",
-    Icon: History,
-    variant: "outline",
-  },
-]
-
+// The verified payment is looked up client-side from the `session_id` Stripe
+// appends to this URL, so the view is wrapped in Suspense for useSearchParams.
 export default function PaymentSuccessPage() {
   return (
-    <PaymentResultPage
-      tone="success"
-      Icon={CircleCheckBig}
-      eyebrow="Payment Confirmation"
-      title="Payment Successful"
-      description="Your booking payment has been confirmed. Review the demo summary below, then head back to your dashboard."
-      actions={actions}
+    <Suspense
+      fallback={
+        <div className="py-12 sm:py-16 lg:py-20">
+          <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
+            <div
+              className="h-96 animate-pulse rounded-2xl border border-line bg-white"
+              aria-busy="true"
+              aria-label="Loading payment confirmation"
+            />
+          </div>
+        </div>
+      }
     >
-      <PaymentSummaryCard />
-    </PaymentResultPage>
+      <PaymentSuccessView />
+    </Suspense>
   )
 }

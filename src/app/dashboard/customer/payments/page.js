@@ -1,14 +1,12 @@
 import PaymentsPage from "@/components/dashboard/customer/PaymentsPage"
-import { customer, payments } from "@/data/customer-dashboard"
-import { getCustomerPayments } from "@/lib/customer-dashboard"
 
 export const metadata = {
   title: "Payment History | FixMate",
   description: "Keep track of your completed repair service payments.",
 }
 
+// Payment history is loaded client-side from GET /api/payments so the page
+// can show loading, error/retry and empty states for the signed-in customer.
 export default function CustomerPaymentsRoute() {
-  const customerPayments = getCustomerPayments(payments, customer)
-
-  return <PaymentsPage payments={customerPayments} />
+  return <PaymentsPage />
 }

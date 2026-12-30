@@ -22,6 +22,16 @@ const tones = {
 const outlineAction =
   "border-teal text-teal hover:bg-teal hover:text-white hover:border-teal"
 
+// Shown on the demo result screens unless a caller replaces or suppresses
+// it (the success page hides it once a real, verified payment is rendered).
+const DEMO_DISCLAIMER = (
+  <>
+    <strong className="font-semibold text-navy">Demo preview.</strong>{" "}
+    This page renders placeholder data for design purposes only. No real
+    payment was processed, verified, or charged.
+  </>
+)
+
 function ActionButton({ href, label, Icon, variant, tone }) {
   const styles = tones[tone]
 
@@ -48,6 +58,7 @@ export default function PaymentResultPage({
   description,
   note,
   actions = [],
+  disclaimer = DEMO_DISCLAIMER,
   children,
 }) {
   const styles = tones[tone]
@@ -87,19 +98,15 @@ export default function PaymentResultPage({
               ) : null}
             </header>
 
-            <p className="mt-6 flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ash">
-              <Info
-                className="mt-0.5 size-4 shrink-0 text-teal"
-                aria-hidden="true"
-              />
-              <span>
-                <strong className="font-semibold text-navy">
-                  Demo preview.
-                </strong>{" "}
-                This page renders placeholder data for design purposes only. No
-                real payment was processed, verified, or charged.
-              </span>
-            </p>
+            {disclaimer ? (
+              <p className="mt-6 flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ash">
+                <Info
+                  className="mt-0.5 size-4 shrink-0 text-teal"
+                  aria-hidden="true"
+                />
+                <span>{disclaimer}</span>
+              </p>
+            ) : null}
 
             {children}
 

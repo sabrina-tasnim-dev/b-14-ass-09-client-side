@@ -1,10 +1,13 @@
 const TOKEN_ENDPOINT = "/api/auth/token";
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, cause } = {}) {
+  constructor(message, { status = 0, code, cause } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    // Machine-readable error code from the API body (e.g.
+    // "BOOKING_ALREADY_PAID"), when the endpoint sends one.
+    if (code) this.code = code;
     if (cause) this.cause = cause;
   }
 }
@@ -117,15 +120,20 @@ async function requestJson(url, options = {}) {
 
   if (!response.ok) {
     let message = "";
+    let code;
     try {
       const errorBody = await response.json();
       message = errorBody?.message || "";
+      code =
+        typeof errorBody?.code === "string" && errorBody.code
+          ? errorBody.code
+          : undefined;
     } catch {
       message = "";
     }
     throw new ApiError(
       message || `Request failed (HTTP ${response.status}).`,
-      { status: response.status }
+      { status: response.status, code }
     );
   }
 

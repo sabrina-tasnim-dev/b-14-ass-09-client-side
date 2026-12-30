@@ -1,17 +1,26 @@
+"use client"
+
+import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, CreditCard, XCircle } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { ArrowRight, CreditCard, Loader2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
 } from "@/components/dashboard/customer/StatusBadge"
+import { ApiError } from "@/lib/api"
+import { startCheckout, toErrorMessage } from "@/lib/payments"
+import { showToast } from "@/components/ui/toast"
 import {
   canCancelBooking,
   canPayBooking,
   formatDate,
 } from "@/lib/customer-dashboard"
 
-function BookingActions({ booking }) {
+function BookingActions({ booking, payingId, onPayNow }) {
+  const isPaying = payingId === booking.id
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       {canCancelBooking(booking) ? (
@@ -29,10 +38,16 @@ function BookingActions({ booking }) {
         <Button
           type="button"
           size="xs"
+          disabled={isPaying}
+          onClick={() => onPayNow(booking)}
           className="bg-teal text-white hover:bg-teal-hover"
         >
-          <CreditCard aria-hidden="true" />
-          Pay Now
+          {isPaying ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <CreditCard aria-hidden="true" />
+          )}
+          {isPaying ? "Redirecting…" : "Pay Now"}
         </Button>
       ) : null}
       <Button
@@ -50,7 +65,7 @@ function BookingActions({ booking }) {
   )
 }
 
-function BookingTable({ bookings }) {
+function BookingTable({ bookings, payingId, onPayNow }) {
   return (
     <div className="hidden md:block">
       <table className="w-full table-fixed text-left text-sm">
@@ -87,7 +102,11 @@ function BookingTable({ bookings }) {
                 </div>
               </td>
               <td className="py-4 pl-3 pr-5 align-top">
-                <BookingActions booking={booking} />
+                <BookingActions
+                  booking={booking}
+                  payingId={payingId}
+                  onPayNow={onPayNow}
+                />
               </td>
             </tr>
           ))}
@@ -97,7 +116,7 @@ function BookingTable({ bookings }) {
   )
 }
 
-function BookingCardList({ bookings }) {
+function BookingCardList({ bookings, payingId, onPayNow }) {
   return (
     <ul className="flex flex-col gap-3 p-5 pt-4 md:hidden">
       {bookings.map((booking) => (
@@ -130,7 +149,11 @@ function BookingCardList({ bookings }) {
 
           <div className="mt-3 flex flex-col items-start gap-3 border-t border-line pt-3">
             <PaymentStatusBadge paymentStatus={booking.paymentStatus} />
-            <BookingActions booking={booking} />
+            <BookingActions
+              booking={booking}
+              payingId={payingId}
+              onPayNow={onPayNow}
+            />
           </div>
         </li>
       ))}
@@ -139,6 +162,35 @@ function BookingCardList({ bookings }) {
 }
 
 export default function RecentBookings({ bookings }) {
+  const router = useRouter()
+  const [payingId, setPayingId] = useState(null)
+
+  // Same checkout flow as the My Bookings page: redirect to the Stripe URL
+  // returned by the API, or refresh this list when the booking turns out to
+  // be already paid (Pay Now then disappears).
+  async function handlePayNow(booking) {
+    if (payingId) return
+    setPayingId(booking.id)
+
+    try {
+      const { url } = await startCheckout(booking.id)
+      window.location.assign(url)
+    } catch (error) {
+      setPayingId(null)
+
+      if (error instanceof ApiError && error.code === "BOOKING_ALREADY_PAID") {
+        showToast("You have already paid for this booking!")
+        router.refresh()
+        return
+      }
+
+      showToast(
+        toErrorMessage(error, "We could not start checkout. Please try again."),
+        { tone: "error" }
+      )
+    }
+  }
+
   return (
     <section className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
@@ -157,8 +209,16 @@ export default function RecentBookings({ bookings }) {
         </p>
       ) : (
         <>
-          <BookingTable bookings={bookings} />
-          <BookingCardList bookings={bookings} />
+          <BookingTable
+            bookings={bookings}
+            payingId={payingId}
+            onPayNow={handlePayNow}
+          />
+          <BookingCardList
+            bookings={bookings}
+            payingId={payingId}
+            onPayNow={handlePayNow}
+          />
         </>
       )}
     </section>

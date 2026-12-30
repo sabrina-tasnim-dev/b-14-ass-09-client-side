@@ -1,5 +1,4 @@
 import AdminTransactionsPage from "@/components/dashboard/admin/transactions/AdminTransactionsPage"
-import adminPayments from "@/data/admin-payments"
 
 export const metadata = {
   title: "Transactions | FixMate",
@@ -7,6 +6,8 @@ export const metadata = {
     "Monitor every payment made across the FixMate platform, with statuses, amounts and payment dates at a glance.",
 }
 
+// The list is loaded client-side from GET /api/payments/transactions so the
+// page can show loading, error/retry and empty states.
 export default function AdminTransactionsRoute() {
-  return <AdminTransactionsPage payments={adminPayments} />
+  return <AdminTransactionsPage />
 }

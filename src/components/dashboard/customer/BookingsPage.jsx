@@ -21,6 +21,8 @@ import BookingsSkeleton from "@/components/dashboard/customer/BookingsSkeleton"
 import BookingDetailsDialog from "@/components/dashboard/customer/BookingDetailsDialog"
 import CancelBookingDialog from "@/components/dashboard/customer/CancelBookingDialog"
 import { ApiError } from "@/lib/api"
+import { startCheckout } from "@/lib/payments"
+import { showToast } from "@/components/ui/toast"
 import {
   cancelBooking,
   getMyBookings,
@@ -106,6 +108,7 @@ export default function CustomerBookingsPage() {
   const [detailsBooking, setDetailsBooking] = useState(null)
   const [cancelTarget, setCancelTarget] = useState(null)
   const [cancelState, setCancelState] = useState({ pending: false, error: "" })
+  const [payingId, setPayingId] = useState(null)
   const [notice, setNotice] = useState("")
 
   useEffect(() => {
@@ -198,6 +201,33 @@ export default function CustomerBookingsPage() {
       }
 
       setCancelState({ pending: false, error: message })
+    }
+  }
+
+  // Opens Stripe Checkout for a completed, unpaid booking and leaves the
+  // page for the session URL returned by the API. The booking is only ever
+  // marked as paid by the backend webhook, so an already paid booking
+  // reloads the list instead (the Pay Now button disappears with it).
+  async function handlePayNow(booking) {
+    if (payingId) return
+    setPayingId(booking.id)
+
+    try {
+      const { url } = await startCheckout(booking.id)
+      window.location.assign(url)
+    } catch (error) {
+      setPayingId(null)
+
+      if (error instanceof ApiError && error.code === "BOOKING_ALREADY_PAID") {
+        showToast("You have already paid for this booking!")
+        handleRetry()
+        return
+      }
+
+      showToast(
+        toErrorMessage(error, "We could not start checkout. Please try again."),
+        { tone: "error" }
+      )
     }
   }
 
@@ -359,6 +389,8 @@ export default function CustomerBookingsPage() {
           bookings={results}
           onViewDetails={setDetailsBooking}
           onCancelBooking={setCancelTarget}
+          onPayBooking={handlePayNow}
+          payingId={payingId}
         />
       )}
 
