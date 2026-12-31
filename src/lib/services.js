@@ -1,5 +1,31 @@
 import { ApiError, apiPublicFetch } from "@/lib/api";
 
+// Canonical service categories shared across homepage, discovery filters,
+// service creation/editing, and technician/admin views.
+export const SERVICE_CATEGORIES = [
+  { value: "smartphone", label: "Smartphone" },
+  { value: "laptop-pc", label: "Laptop & PC" },
+  { value: "ac", label: "AC" },
+  { value: "refrigerator", label: "Refrigerator" },
+  { value: "tv", label: "TV" },
+  { value: "washing-machine", label: "Washing Machine" },
+  { value: "electrical", label: "Electrical" },
+];
+
+const CATEGORY_LABELS = Object.fromEntries(
+  SERVICE_CATEGORIES.map(({ value, label }) => [value, label])
+);
+
+export function serviceCategoryLabel(value) {
+  if (!value) return "";
+  return (
+    CATEGORY_LABELS[value] ??
+    String(value)
+      .replace(/-/g, " ")
+      .replace(/\b\w/g, (char) => char.toUpperCase())
+  );
+}
+
 // Service mode options, shared by the filter pills and the service cards.
 export const SERVICE_MODES = [
   { value: "all", label: "All" },
@@ -76,7 +102,7 @@ export function filterServices(services, { q, category, mode, available }) {
     if (mode !== "all" && service.serviceMode !== mode) return false;
     if (available && !service.isAvailable) return false;
     if (query) {
-      const text = `${service.title} ${service.description}`.toLowerCase();
+      const text = `${service.title} ${service.description} ${service.category} ${serviceCategoryLabel(service.category)}`.toLowerCase();
       if (!text.includes(query)) return false;
     }
     return true;

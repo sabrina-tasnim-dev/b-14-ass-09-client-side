@@ -2,13 +2,39 @@
 
 import Link from "next/link"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import AuthLayout from "@/components/auth/AuthLayout"
 import AuthHeader from "@/components/auth/AuthHeader"
 import AuthInput from "@/components/auth/AuthInput"
 import AuthSubmitButton from "@/components/auth/AuthSubmitButton"
 import RoleSelector from "@/components/auth/RoleSelector"
-import { signUp } from "@/lib/auth-client"
+import { authClient, signIn, signUp } from "@/lib/auth-client"
 import { validateSignUp } from "@/lib/auth-validation"
+
+const dashboardRoutes = {
+  customer: "/dashboard/customer",
+  technician: "/dashboard/technician",
+}
+
+async function confirmSession(email, password) {
+  try {
+    const session = await authClient.getSession()
+    if (session?.data?.user) return session.data.user
+  } catch {
+    // fall through and establish the session explicitly below
+  }
+
+  const result = await signIn.email({ email, password })
+
+  if (result?.error || !result?.data?.user) {
+    throw new Error(
+      result?.error?.message ||
+        "Your account was created but the session could not be established. Please sign in."
+    )
+  }
+
+  return result.data.user
+}
 
 const initialForm = {
   name: "",
@@ -20,6 +46,7 @@ const initialForm = {
 }
 
 export default function SignUpPage() {
+  const router = useRouter()
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState("")
@@ -46,13 +73,38 @@ export default function SignUpPage() {
 
     setSubmitting(true)
     try {
-      await signUp({
+      const result = await signUp.email({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
         role: form.role,
       })
+
+      if (result?.error) {
+        throw new Error(
+          result.error.message || "Unable to create account. Please try again."
+        )
+      }
+
+      const sessionUser = await confirmSession(
+        form.email.trim(),
+        form.password
+      )
+
+      const role = result?.data?.user?.role ?? sessionUser?.role
+      const destination = dashboardRoutes[role]
+
+      if (!destination) {
+        throw new Error(
+          role === "admin"
+            ? "Admin accounts cannot be self-registered."
+            : "Unable to determine your account role."
+        )
+      }
+
+      router.replace(destination)
+      router.refresh()
     } catch (error) {
       setFormError(error.message ?? "Unable to create account. Please try again.")
     } finally {

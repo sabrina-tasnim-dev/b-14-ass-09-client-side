@@ -1,8 +1,14 @@
+import { SERVICE_CATEGORIES } from "@/lib/services"
+
 export const DESCRIPTION_MIN_LENGTH = 20
 export const DESCRIPTION_MAX_LENGTH = 500
 
 export const SERVICE_IMAGE_MAX_BYTES = 2 * 1024 * 1024
 export const SERVICE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
+
+const ALLOWED_CATEGORY_VALUES = new Set(
+  SERVICE_CATEGORIES.map((category) => category.value)
+)
 
 export function validateAddServiceForm(values) {
   const errors = {}
@@ -13,7 +19,11 @@ export function validateAddServiceForm(values) {
     errors.title = "Service title must be at least 4 characters."
   }
 
-  if (!values.category) errors.category = "Please select a category."
+  if (!values.category) {
+    errors.category = "Please select a category."
+  } else if (!ALLOWED_CATEGORY_VALUES.has(values.category)) {
+    errors.category = "Please select a valid category."
+  }
 
   const description = values.description.trim()
   if (!description) {

@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/customer-dashboard"
 
 function getInitials(name) {
-  return name
+  return (name || "User")
     .split(" ")
+    .filter(Boolean)
     .map((part) => part.charAt(0))
     .join("")
     .slice(0, 2)
@@ -73,7 +74,7 @@ export default function ProfilePhotoCard({
           {profile.role}
         </span>
         <p className="mt-2 text-xs text-ash">
-          Member since {formatDate(profile.joinedAt)}
+          Member since {formatDate(profile.joinedAt ?? profile.createdAt)}
         </p>
       </div>
 
@@ -128,8 +129,7 @@ export default function ProfilePhotoCard({
             aria-hidden="true"
           />
           <p className="text-xs leading-relaxed text-ash">
-            JPG, PNG or WebP, up to 2MB. Photo uploads will be stored through
-            ImgBB once the integration is connected.
+          JPG, PNG or WebP, up to 5MB. Your photo will be securely uploaded through ImgBB.
           </p>
         </div>
         {previewUrl ? (

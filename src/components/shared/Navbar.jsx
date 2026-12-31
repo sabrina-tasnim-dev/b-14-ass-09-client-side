@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -56,6 +58,7 @@ function isActive(pathname, href) {
 
 function DesktopNavLink({ label, href, pathname }) {
   const active = isActive(pathname, href)
+
   return (
     <Link
       href={href}
@@ -86,17 +89,22 @@ function UserMenu({ user, signOut, align = "end" }) {
         </Avatar>
         <ChevronDown className="size-3.5 text-white/70" aria-hidden="true" />
       </DropdownMenuTrigger>
+
       <DropdownMenuContent align={align} sideOffset={8} className="min-w-56">
-        <DropdownMenuLabel className="px-2 py-1.5">
-          <span className="block truncate text-sm font-medium text-foreground">
-            {user.name}
-          </span>
-          <span className="mt-0.5 block truncate text-xs font-normal capitalize text-muted-foreground">
-            {user.role}
-            {user.email ? ` · ${user.email}` : ""}
-          </span>
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1.5">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {user.name}
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-normal capitalize text-muted-foreground">
+              {user.role}
+              {user.email ? ` · ${user.email}` : ""}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+
         <DropdownMenuSeparator />
+
         <DropdownMenuItem
           render={
             <Link
@@ -108,6 +116,7 @@ function UserMenu({ user, signOut, align = "end" }) {
           <LayoutDashboard className="size-4" aria-hidden="true" />
           Dashboard
         </DropdownMenuItem>
+
         <DropdownMenuItem
           render={
             <Link
@@ -119,7 +128,9 @@ function UserMenu({ user, signOut, align = "end" }) {
           <UserRound className="size-4" aria-hidden="true" />
           Update Profile
         </DropdownMenuItem>
+
         <DropdownMenuSeparator />
+
         <DropdownMenuItem
           variant="destructive"
           onClick={() => signOut()}
@@ -196,6 +207,7 @@ function MobileNav({ status, user, signOut, pathname }) {
       >
         <Menu className="size-5" aria-hidden="true" />
       </SheetTrigger>
+
       <SheetContent
         side="right"
         showCloseButton={false}
@@ -210,6 +222,7 @@ function MobileNav({ status, user, signOut, pathname }) {
               FixMate
             </span>
           </SheetTitle>
+
           <Button
             variant="ghost"
             size="icon"
@@ -224,6 +237,7 @@ function MobileNav({ status, user, signOut, pathname }) {
         <nav className="flex flex-col gap-1 px-3 py-4" aria-label="Mobile">
           {navLinks.map((link) => {
             const active = isActive(pathname, link.href)
+
             return (
               <Link
                 key={link.href}
@@ -259,6 +273,7 @@ function MobileNav({ status, user, signOut, pathname }) {
                     {user.name.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
+
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-white">
                     {user.name}
@@ -268,6 +283,7 @@ function MobileNav({ status, user, signOut, pathname }) {
                   </p>
                 </div>
               </div>
+
               <Link
                 href={dashboardHref(user.role)}
                 onClick={close}
@@ -276,6 +292,7 @@ function MobileNav({ status, user, signOut, pathname }) {
                 <LayoutDashboard className="size-4" aria-hidden="true" />
                 Dashboard
               </Link>
+
               <Link
                 href="/dashboard/profile"
                 onClick={close}
@@ -284,6 +301,7 @@ function MobileNav({ status, user, signOut, pathname }) {
                 <UserRound className="size-4" aria-hidden="true" />
                 Update Profile
               </Link>
+
               <button
                 type="button"
                 onClick={() => {
@@ -306,6 +324,7 @@ function MobileNav({ status, user, signOut, pathname }) {
               >
                 Sign In
               </Button>
+
               <Button
                 render={<Link href="/sign-up" onClick={close} />}
                 nativeButton={false}

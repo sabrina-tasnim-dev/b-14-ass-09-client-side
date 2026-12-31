@@ -1,5 +1,5 @@
-import DashboardShell from "@/components/dashboard/customer/DashboardShell"
-import { admin } from "@/data/admin-dashboard"
+import DashboardAuthGuard from "@/components/dashboard/DashboardAuthGuard"
+import AdminDashboardShell from "@/components/dashboard/admin/AdminDashboardShell"
 
 export const metadata = {
   title: "Admin Dashboard | FixMate",
@@ -9,13 +9,8 @@ export const metadata = {
 
 export default function AdminDashboardLayout({ children }) {
   return (
-    <DashboardShell
-      user={admin}
-      variant="admin"
-      title="Admin Dashboard"
-      description={`Welcome back, ${admin.name}. Here is the platform activity at a glance.`}
-    >
-      {children}
-    </DashboardShell>
+    <DashboardAuthGuard>
+      <AdminDashboardShell>{children}</AdminDashboardShell>
+    </DashboardAuthGuard>
   )
 }

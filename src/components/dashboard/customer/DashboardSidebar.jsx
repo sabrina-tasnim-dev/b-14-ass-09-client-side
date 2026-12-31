@@ -1,7 +1,8 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   CalendarCheck,
   CirclePlus,
@@ -21,6 +22,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import Logo from "@/components/shared/Logo"
+import { useAuth } from "@/hooks/useAuth"
 
 const customerNavItems = [
   { label: "Overview", href: "/dashboard/customer", icon: LayoutDashboard },
@@ -123,11 +125,38 @@ function SidebarNav({ pathname, navItems, onNavigate }) {
 }
 
 function SignOutAction({ onNavigate }) {
+  const { signOut, status } = useAuth()
+  const router = useRouter()
+  const authRef = useRef({ signOut, status })
+
+  useEffect(() => {
+    authRef.current = { signOut, status }
+  })
+
+  async function handleSignOut() {
+    // useAuth's signOut is a no-op until its session request settles, so wait
+    // for the auth state to resolve while this component is still mounted.
+    for (
+      let attempt = 0;
+      attempt < 100 && authRef.current.status === "loading";
+      attempt += 1
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+
+    try {
+      await authRef.current.signOut()
+    } finally {
+      onNavigate?.()
+      router.replace("/sign-in")
+    }
+  }
+
   return (
     <div className="border-t border-white/10 px-3 py-4">
       <button
         type="button"
-        onClick={onNavigate}
+        onClick={handleSignOut}
         className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white outline-none focus-visible:ring-2 focus-visible:ring-teal-light/70"
       >
         <LogOut className="size-4 shrink-0" aria-hidden="true" />

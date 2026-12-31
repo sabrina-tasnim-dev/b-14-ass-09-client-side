@@ -1,5 +1,11 @@
 import { ApiError, apiFetch } from "@/lib/api"
-import { normalizeService } from "@/lib/services"
+import {
+  normalizeService,
+  SERVICE_CATEGORIES,
+  serviceCategoryLabel,
+} from "@/lib/services"
+
+export { SERVICE_CATEGORIES, serviceCategoryLabel }
 
 export const APPROVAL_FILTERS = [
   { value: "all", label: "All Statuses" },
@@ -13,28 +19,6 @@ export const AVAILABILITY_FILTERS = [
   { value: "available", label: "Available" },
   { value: "unavailable", label: "Unavailable" },
 ]
-
-const CATEGORY_LABELS = {
-  smartphone: "Smartphone",
-  "laptop-pc": "Laptop & PC",
-  ac: "AC",
-  refrigerator: "Refrigerator",
-  tv: "TV",
-  "washing-machine": "Washing Machine",
-  electrical: "Electrical",
-  plumbing: "Plumbing",
-  "air-conditioning": "Air Conditioning",
-  "appliance-repair": "Appliance Repair",
-  painting: "Painting",
-  "home-maintenance": "Home Maintenance",
-}
-
-export function serviceCategoryLabel(value) {
-  return (
-    CATEGORY_LABELS[value] ??
-    value.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())
-  )
-}
 
 export function availabilityMeta(isAvailable) {
   return isAvailable

@@ -5,10 +5,11 @@ import { AlertTriangle, CheckCircle2, X } from "lucide-react"
 import ProfilePhotoCard from "@/components/dashboard/customer/ProfilePhotoCard"
 import ProfileForm from "@/components/dashboard/customer/ProfileForm"
 import { validateProfileForm } from "@/lib/profile-validation"
+import { apiFetch } from "@/lib/api"
+import { authClient } from "@/lib/auth-client"
 
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 const ACCEPTED_PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"]
-const SAVE_DELAY_MS = 900
 
 function toFormValues(profile) {
   return {
@@ -25,14 +26,15 @@ function FieldErrorBanner({ message, onDismiss }) {
       role="alert"
       className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3.5 text-destructive"
     >
-      <AlertTriangle
-        className="mt-0.5 size-5 shrink-0"
-        aria-hidden="true"
-      />
+      <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">We couldn&apos;t update your profile</p>
+        <p className="text-sm font-semibold">
+          We couldn&apos;t update your profile
+        </p>
         <p className="mt-0.5 text-xs">{message}</p>
       </div>
+
       <button
         type="button"
         onClick={onDismiss}
@@ -52,12 +54,16 @@ function SuccessBanner({ onDismiss }) {
       className="flex items-start gap-3 rounded-xl border border-teal/30 bg-teal/10 px-4 py-3.5 text-teal-hover"
     >
       <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">Profile updated successfully.</p>
+        <p className="text-sm font-semibold">
+          Profile updated successfully.
+        </p>
         <p className="mt-0.5 text-xs">
           Your changes have been saved to your FixMate profile.
         </p>
       </div>
+
       <button
         type="button"
         onClick={onDismiss}
@@ -78,19 +84,16 @@ export default function ProfilePage({ profile }) {
   const [formError, setFormError] = useState("")
   const [photoPreview, setPhotoPreview] = useState(null)
   const [photoError, setPhotoError] = useState("")
+  const [selectedFile, setSelectedFile] = useState(null)
 
   const fileInputRef = useRef(null)
   const photoPreviewRef = useRef(null)
-  const saveTimerRef = useRef(null)
-
-  useEffect(() => {
-    photoPreviewRef.current = photoPreview
-  }, [photoPreview])
 
   useEffect(() => {
     return () => {
-      clearTimeout(saveTimerRef.current)
-      if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current)
+      if (photoPreviewRef.current) {
+        URL.revokeObjectURL(photoPreviewRef.current)
+      }
     }
   }, [])
 
@@ -101,18 +104,26 @@ export default function ProfilePage({ profile }) {
       URL.revokeObjectURL(photoPreviewRef.current)
       photoPreviewRef.current = null
     }
+
     setPhotoPreview(null)
-    if (fileInputRef.current) fileInputRef.current.value = ""
+    setSelectedFile(null)
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
   }
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
+
     setErrors((current) => {
       if (!current[field]) return current
+
       const next = { ...current }
       delete next[field]
       return next
     })
+
     if (!isSaving) {
       setStatus("idle")
       setFormError("")
@@ -130,18 +141,23 @@ export default function ProfilePage({ profile }) {
     }
 
     if (file.size > MAX_PHOTO_BYTES) {
-      setPhotoError("Image must be 2MB or smaller.")
+      setPhotoError("Image must be 5MB or smaller.")
       event.target.value = ""
       return
     }
 
+    if (photoPreviewRef.current) {
+      URL.revokeObjectURL(photoPreviewRef.current)
+    }
+
     const nextUrl = URL.createObjectURL(file)
-    setPhotoPreview((current) => {
-      if (current) URL.revokeObjectURL(current)
-      return nextUrl
-    })
+
     photoPreviewRef.current = nextUrl
+    setPhotoPreview(nextUrl)
+    setSelectedFile(file)
     setPhotoError("")
+    setStatus("idle")
+    setFormError("")
   }
 
   function handleRemovePhoto() {
@@ -149,8 +165,9 @@ export default function ProfilePage({ profile }) {
     setPhotoError("")
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+
     if (isSaving) return
 
     const fieldErrors = validateProfileForm(form)
@@ -164,22 +181,75 @@ export default function ProfilePage({ profile }) {
 
     setFormError("")
     setStatus("saving")
-    clearTimeout(saveTimerRef.current)
-    saveTimerRef.current = setTimeout(() => {
-      setSavedProfile((current) => ({
-        ...current,
-        ...form,
-        image: photoPreviewRef.current ?? current.image,
-      }))
-      photoPreviewRef.current = null
-      setPhotoPreview(null)
-      if (fileInputRef.current) fileInputRef.current.value = ""
+
+    try {
+      let imageUrl = savedProfile.image ?? null
+
+      // Upload the selected image to ImgBB through the backend.
+      if (selectedFile) {
+        const uploadData = new FormData()
+        uploadData.append("image", selectedFile)
+
+        const uploadResult = await apiFetch("/api/uploads/image", {
+          method: "POST",
+          body: uploadData,
+        })
+
+        if (!uploadResult?.success || !uploadResult?.imageUrl) {
+          throw new Error(
+            uploadResult?.message || "Profile photo upload failed."
+          )
+        }
+
+        imageUrl = uploadResult.imageUrl
+      }
+
+      const updateData = {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        area: form.area.trim(),
+        bio: form.bio.trim(),
+      }
+
+      if (selectedFile) {
+        updateData.image = imageUrl
+      }
+
+      // Save profile fields in Better Auth / MongoDB.
+      const result = await authClient.updateUser(updateData)
+
+      if (result?.error) {
+        throw new Error(
+          result.error.message || "Could not save your profile."
+        )
+      }
+
+      const updatedProfile = {
+        ...savedProfile,
+        ...updateData,
+        image: imageUrl,
+      }
+
+      setSavedProfile(updatedProfile)
+      setForm(toFormValues(updatedProfile))
+
+      clearPhotoPreview()
+
+      // Refresh Navbar and dashboard user data.
+      window.dispatchEvent(new Event("fixmate:profile-updated"))
+
       setStatus("success")
-    }, SAVE_DELAY_MS)
+    } catch (error) {
+      setStatus("error")
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while updating your profile."
+      )
+    }
   }
 
   function handleCancel() {
-    clearTimeout(saveTimerRef.current)
     setForm(toFormValues(savedProfile))
     setErrors({})
     setFormError("")

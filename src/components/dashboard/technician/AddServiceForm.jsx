@@ -9,20 +9,13 @@ import {
   DESCRIPTION_MAX_LENGTH,
   DESCRIPTION_MIN_LENGTH,
 } from "@/lib/add-service-validation"
+import { SERVICE_CATEGORIES } from "@/lib/services"
 import { cn } from "cn"
+
+export { SERVICE_CATEGORIES }
 
 const inputBaseClass =
   "h-10 rounded-lg border border-line bg-white px-3 text-sm text-navy transition-colors outline-none placeholder:text-ash focus-visible:border-teal focus-visible:ring-2 focus-visible:ring-teal/40"
-
-export const SERVICE_CATEGORIES = [
-  { value: "smartphone", label: "Smartphone" },
-  { value: "laptop-pc", label: "Laptop & PC" },
-  { value: "ac", label: "AC" },
-  { value: "refrigerator", label: "Refrigerator" },
-  { value: "tv", label: "TV" },
-  { value: "washing-machine", label: "Washing Machine" },
-  { value: "electrical", label: "Electrical" },
-]
 
 export const SERVICE_MODES = [
   {

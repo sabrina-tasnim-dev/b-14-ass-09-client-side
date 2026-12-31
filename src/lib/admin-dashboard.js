@@ -1,34 +1,24 @@
-// Pure selectors for the admin area (dashboard overview and Manage Users).
-// They take the mock collections as arguments so the UI stays data-agnostic
-// and each call can later be swapped for an API response without touching
-// the components.
-
-// Overview statistics: platform account totals plus the service listings
-// still waiting for an approval decision.
-// TODO: Replace with API-computed values once the backend exists.
-export function getAdminStats(users, services) {
-  return {
-    totalUsers: users.length,
-    totalTechnicians: users.filter((user) => user.role === "technician")
-      .length,
-    pendingServices: services.filter(
-      (service) => service.approvalStatus === "pending"
-    ).length,
-  };
-}
+// Pure selectors and constants for the admin area (dashboard overview and
+// Manage Users). They take the API-loaded collections as arguments so the UI
+// stays data-agnostic: each call works on whatever GET /api/admin/* returned.
 
 // Most recently submitted services (newest first) so the admin can see what
-// arrived for review last.
+// arrived for review last. Documents without a timestamp sort last.
 export function getRecentServiceSubmissions(services, limit = 5) {
   return [...services]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .sort(
+      (a, b) =>
+        String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))
+    )
     .slice(0, limit);
 }
 
 // Most recent bookings across the platform by preferred date, newest first.
 export function getRecentBookings(allBookings, limit = 5) {
   return [...allBookings]
-    .sort((a, b) => b.preferredDate.localeCompare(a.preferredDate))
+    .sort((a, b) =>
+      String(b.preferredDate ?? "").localeCompare(String(a.preferredDate ?? ""))
+    )
     .slice(0, limit);
 }
 
@@ -57,8 +47,8 @@ export function roleMeta(role) {
   );
 }
 
-// Summary counts for the Manage Users statistic cards.
-// TODO: Replace with API-computed values once the backend exists.
+// Summary counts for the Manage Users statistic cards, derived from the list
+// returned by GET /api/admin/users.
 export function getUserStats(userList) {
   return {
     total: userList.length,

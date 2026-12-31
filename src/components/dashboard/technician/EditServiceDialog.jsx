@@ -68,17 +68,9 @@ export default function EditServiceDialog({
 
   if (!service) return null
 
-  const categoryOptions = SERVICE_CATEGORIES.some(
-    (option) => option.value === service.category
+  const hasCanonicalCategory = SERVICE_CATEGORIES.some(
+    (option) => option.value === values.category
   )
-    ? SERVICE_CATEGORIES
-    : [
-        ...SERVICE_CATEGORIES,
-        {
-          value: service.category,
-          label: serviceCategoryLabel(service.category),
-        },
-      ]
 
   function updateField(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -176,7 +168,12 @@ export default function EditServiceDialog({
                       "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
                   )}
                 >
-                  {categoryOptions.map((option) => (
+                  {!hasCanonicalCategory && values.category ? (
+                    <option value={values.category} disabled>
+                      {serviceCategoryLabel(values.category)} (select a valid category)
+                    </option>
+                  ) : null}
+                  {SERVICE_CATEGORIES.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>

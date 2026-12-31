@@ -18,44 +18,81 @@ export function useAuth() {
       try {
         const response = await fetch("/api/auth/get-session", {
           credentials: "include",
+          cache: "no-store",
         })
+
         if (!response.ok) {
           if (!cancelled) {
-            setAuth({ status: "unauthenticated", user: null, signOut: async () => {} })
+            setAuth({
+              status: "unauthenticated",
+              user: null,
+              signOut: async () => {},
+            })
           }
           return
         }
+
         const session = await response.json()
+
         if (cancelled) return
+
         const user = session?.user ?? session?.session?.user ?? null
-        if (user) {
+
+        if (!user) {
           setAuth({
-            status: "authenticated",
-            user: {
-              id: user.id ?? null,
-              name: user.name ?? user.email ?? "User",
-              email: user.email ?? "",
-              image: user.image ?? null,
-              role: user.role ?? "customer",
-            },
-            signOut: async () => {
-              await fetch("/api/auth/sign-out", { method: "POST", credentials: "include" })
-              setAuth({ status: "unauthenticated", user: null, signOut: async () => {} })
-            },
+            status: "unauthenticated",
+            user: null,
+            signOut: async () => {},
           })
-        } else {
-          setAuth({ status: "unauthenticated", user: null, signOut: async () => {} })
+          return
         }
+
+        setAuth({
+          status: "authenticated",
+          user: {
+            id: user.id ?? null,
+            name: user.name ?? user.email ?? "User",
+            email: user.email ?? "",
+            image: user.image ?? null,
+            role: user.role ?? "customer",
+            phone: user.phone ?? "",
+            area: user.area ?? "",
+            bio: user.bio ?? "",
+            createdAt: user.createdAt ?? null,
+          },
+          signOut: async () => {
+            await fetch("/api/auth/sign-out", {
+              method: "POST",
+              credentials: "include",
+            })
+
+            if (!cancelled) {
+              setAuth({
+                status: "unauthenticated",
+                user: null,
+                signOut: async () => {},
+              })
+            }
+          },
+        })
       } catch {
         if (!cancelled) {
-          setAuth({ status: "unauthenticated", user: null, signOut: async () => {} })
+          setAuth({
+            status: "unauthenticated",
+            user: null,
+            signOut: async () => {},
+          })
         }
       }
     }
 
     loadSession()
+
+    window.addEventListener("fixmate:profile-updated", loadSession)
+
     return () => {
       cancelled = true
+      window.removeEventListener("fixmate:profile-updated", loadSession)
     }
   }, [])
 

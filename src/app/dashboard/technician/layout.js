@@ -1,5 +1,5 @@
-import DashboardShell from "@/components/dashboard/customer/DashboardShell"
-import { technician } from "@/data/technician-dashboard"
+import DashboardAuthGuard from "@/components/dashboard/DashboardAuthGuard"
+import TechnicianDashboardShell from "@/components/dashboard/technician/TechnicianDashboardShell"
 
 export const metadata = {
   title: "Technician Dashboard | FixMate",
@@ -8,13 +8,8 @@ export const metadata = {
 
 export default function TechnicianDashboardLayout({ children }) {
   return (
-    <DashboardShell
-      user={technician}
-      variant="technician"
-      title="Technician Dashboard"
-      description={`Welcome back, ${technician.name}. Here is your service activity at a glance.`}
-    >
-      {children}
-    </DashboardShell>
+    <DashboardAuthGuard>
+      <TechnicianDashboardShell>{children}</TechnicianDashboardShell>
+    </DashboardAuthGuard>
   )
 }

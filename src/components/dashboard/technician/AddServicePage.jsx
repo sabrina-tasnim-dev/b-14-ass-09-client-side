@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, Clock, Lock, X } from "lucide-react"
 import AddServiceForm from "@/components/dashboard/technician/AddServiceForm"
 import AddServiceSkeleton from "@/components/dashboard/technician/AddServiceSkeleton"
 import ApprovalStatusBadge from "@/components/dashboard/technician/ApprovalStatusBadge"
 import { useAuth } from "@/hooks/useAuth"
+import { apiFetch } from "@/lib/api"
 import {
   createService,
   isAuthError,
@@ -154,16 +155,6 @@ function ButtonLink({ href, label }) {
   )
 }
 
-function readImageAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () =>
-      reject(new Error("We could not read that image. Please try another file."))
-    reader.readAsDataURL(file)
-  })
-}
-
 export default function AddServicePage() {
   const auth = useAuth()
   const [form, setForm] = useState(EMPTY_FORM)
@@ -172,17 +163,33 @@ export default function AddServicePage() {
   const [formError, setFormError] = useState("")
   const [successMessage, setSuccessMessage] = useState("")
   const [imagePreview, setImagePreview] = useState(null)
+  const [selectedImageFile, setSelectedImageFile] = useState(null)
   const [imageFileName, setImageFileName] = useState("")
   const [imageError, setImageError] = useState("")
   const [sessionExpired, setSessionExpired] = useState(false)
   const [forbidden, setForbidden] = useState(false)
 
   const fileInputRef = useRef(null)
+  const imagePreviewRef = useRef(null)
   // Guards against a double submit before the button re-renders as disabled.
   const submittingRef = useRef(false)
 
+  useEffect(() => {
+    return () => {
+      if (imagePreviewRef.current) {
+        URL.revokeObjectURL(imagePreviewRef.current)
+      }
+    }
+  }, [])
+
   function clearImage() {
+    if (imagePreviewRef.current) {
+      URL.revokeObjectURL(imagePreviewRef.current)
+      imagePreviewRef.current = null
+    }
+
     setImagePreview(null)
+    setSelectedImageFile(null)
     setImageFileName("")
     setImageError("")
   }
@@ -211,20 +218,20 @@ export default function AddServicePage() {
       return
     }
 
-    try {
-      // The preview doubles as the payload: the API stores the image as a
-      // data URL, so there is no separate upload step to manage.
-      const dataUrl = await readImageAsDataUrl(file)
-      setImagePreview(dataUrl)
-      setImageFileName(file.name)
-      setImageError("")
-      setStatus("idle")
-      setFormError("")
-      setSuccessMessage("")
-    } catch (readError) {
-      setImageError(readError.message)
-      event.target.value = ""
+    if (imagePreviewRef.current) {
+      URL.revokeObjectURL(imagePreviewRef.current)
     }
+
+    const nextUrl = URL.createObjectURL(file)
+
+    imagePreviewRef.current = nextUrl
+    setImagePreview(nextUrl)
+    setSelectedImageFile(file)
+    setImageFileName(file.name)
+    setImageError("")
+    setStatus("idle")
+    setFormError("")
+    setSuccessMessage("")
   }
 
   function handleRemoveImage() {
@@ -242,7 +249,7 @@ export default function AddServicePage() {
     const fieldErrors = validateAddServiceForm(form)
     setErrors(fieldErrors)
 
-    const missingImage = !imagePreview
+    const missingImage = !selectedImageFile
     setImageError(missingImage ? validateServiceImage(null) : "")
 
     if (Object.keys(fieldErrors).length > 0 || missingImage) {
@@ -258,11 +265,27 @@ export default function AddServicePage() {
     submittingRef.current = true
 
     try {
+      // Upload the selected image to ImgBB through the backend first, so the
+      // service payload only ever carries the hosted URL — never base64 data.
+      const uploadData = new FormData()
+      uploadData.append("image", selectedImageFile)
+
+      const uploadResult = await apiFetch("/api/uploads/image", {
+        method: "POST",
+        body: uploadData,
+      })
+
+      if (!uploadResult?.success || !uploadResult?.imageUrl) {
+        throw new Error(
+          uploadResult?.message || "Service image upload failed."
+        )
+      }
+
       await createService({
         title: form.title.trim(),
         category: form.category,
         description: form.description.trim(),
-        image: imagePreview,
+        image: uploadResult.imageUrl,
         basePrice: form.basePrice.trim(),
         estimatedDuration: form.estimatedDuration.trim(),
         serviceMode: form.serviceMode,

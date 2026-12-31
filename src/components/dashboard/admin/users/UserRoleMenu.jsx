@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Check, ChevronDown, Lock } from "lucide-react"
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -38,18 +40,24 @@ export default function UserRoleMenu({ user, currentUserId, onSelect }) {
         Change Role
         <ChevronDown className="size-3.5" aria-hidden="true" />
       </DropdownMenuTrigger>
+
       <DropdownMenuContent align="end" sideOffset={6} className="min-w-48">
-        <DropdownMenuLabel className="px-2 py-1.5">
-          <span className="block truncate text-sm font-medium text-foreground">
-            {user.name}
-          </span>
-          <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-            Currently {user.role}
-          </span>
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1.5">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {user.name}
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+              Currently {user.role}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+
         <DropdownMenuSeparator />
+
         {USER_ROLES.map((role) => {
           const isCurrent = role.value === user.role
+
           return (
             <DropdownMenuItem
               key={role.value}

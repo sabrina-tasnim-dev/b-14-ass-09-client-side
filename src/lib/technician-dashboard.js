@@ -1,6 +1,6 @@
-// Pure selectors for the Technician Dashboard. They take the mock collections
-// as arguments so the UI stays data-agnostic and each call can later be
-// swapped for an API response without touching the components.
+// Pure selectors for the Technician Dashboard Overview. They take the
+// collections as arguments (API responses on the overview, local fixtures on
+// the admin pages) so the UI stays data-agnostic.
 
 export const APPROVAL_STATUS_META = {
   approved: { label: "Approved", badge: "bg-emerald-100 text-emerald-700" },
@@ -18,8 +18,8 @@ export function approvalStatusMeta(approvalStatus) {
 }
 
 // The signed-in technician's services from the shared `services` collection,
-// newest first. TODO: Replace with an API request later, e.g.
-// `const res = await fetch("/api/services?mine=1"); return res.json();`
+// newest first. Only the local fixture chain (admin dashboard) still uses it;
+// the Technician Overview reads the same listings from GET /api/services/mine.
 export function getTechnicianServices(allServices, technician) {
   return allServices
     .filter((service) => service.technicianEmail === technician.email)
@@ -27,7 +27,8 @@ export function getTechnicianServices(allServices, technician) {
 }
 
 // Overview statistics: service counts by approval status plus the number of
-// incoming requests still waiting for a response.
+// incoming requests still waiting for a response. Both collections come from
+// the API, so the numbers always match the technician's MongoDB records.
 export function getTechnicianStats(services, requests) {
   return {
     totalServices: services.length,
@@ -39,9 +40,15 @@ export function getTechnicianStats(services, requests) {
   };
 }
 
-// Most recent incoming requests by preferred date, newest first.
+// Most recent incoming requests, newest first. Bookings carry a `createdAt`
+// timestamp from MongoDB; fall back to the preferred date for records that
+// do not have one yet.
 export function getRecentRequests(requests, limit = 5) {
   return [...requests]
-    .sort((a, b) => b.preferredDate.localeCompare(a.preferredDate))
+    .sort((a, b) =>
+      (b.createdAt || b.preferredDate || "").localeCompare(
+        a.createdAt || a.preferredDate || ""
+      )
+    )
     .slice(0, limit);
 }

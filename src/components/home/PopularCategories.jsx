@@ -1,54 +1,54 @@
 import Link from "next/link";
 import {
+  Smartphone,
+  Laptop,
   Snowflake,
-  Droplets,
-  Zap,
   Refrigerator,
-  PaintRoller,
-  Wrench,
+  Tv,
+  WashingMachine,
+  Zap,
   ArrowRight,
 } from "lucide-react";
+import { SERVICE_CATEGORIES } from "@/lib/services";
 
-// Category values are URL-friendly and match the /services?category=... links.
-// Exported so the Footer can reuse the same category links.
-export const categories = [
-  {
-    name: "Air Conditioning",
-    value: "air-conditioning",
+const CATEGORY_PRESENTATION = {
+  smartphone: {
+    description: "Screen, battery and hardware repairs for all phone models.",
+    icon: Smartphone,
+  },
+  "laptop-pc": {
+    description: "Diagnostics, upgrades and repairs for laptops and desktops.",
+    icon: Laptop,
+  },
+  ac: {
     description: "Cooling repair, servicing and installation for every room.",
     icon: Snowflake,
   },
-  {
-    name: "Plumbing",
-    value: "plumbing",
-    description: "Fix leaks, blocked drains and faulty pipes fast.",
-    icon: Droplets,
+  refrigerator: {
+    description: "Fix cooling issues, leaks and thermostat faults fast.",
+    icon: Refrigerator,
   },
-  {
-    name: "Electrical",
-    value: "electrical",
+  tv: {
+    description: "Backlight, display, audio and power repairs for all TVs.",
+    icon: Tv,
+  },
+  "washing-machine": {
+    description: "Motor, drainage and control board repairs for washers.",
+    icon: WashingMachine,
+  },
+  electrical: {
     description: "Safe wiring, lighting and power outlet solutions.",
     icon: Zap,
   },
-  {
-    name: "Appliance Repair",
-    value: "appliance-repair",
-    description: "Get your fridge, washer and kitchen appliances working again.",
-    icon: Refrigerator,
-  },
-  {
-    name: "Painting",
-    value: "painting",
-    description: "Fresh coats and smooth finishes for walls and furniture.",
-    icon: PaintRoller,
-  },
-  {
-    name: "Home Maintenance",
-    value: "home-maintenance",
-    description: "General upkeep and handyman help for your whole home.",
-    icon: Wrench,
-  },
-];
+};
+
+// Category values are URL-friendly and match the /services?category=... links.
+// Exported so the Footer, service cards, and /services filters share them.
+export const categories = SERVICE_CATEGORIES.map(({ value, label }) => ({
+  name: label,
+  value,
+  ...CATEGORY_PRESENTATION[value],
+}));
 
 function CategoryCard({ category }) {
   const Icon = category.icon;

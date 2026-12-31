@@ -1,7 +1,9 @@
+
 "use client"
 
 import Link from "next/link"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import AuthLayout from "@/components/auth/AuthLayout"
 import AuthHeader from "@/components/auth/AuthHeader"
 import AuthInput from "@/components/auth/AuthInput"
@@ -12,6 +14,8 @@ import { signIn } from "@/lib/auth-client"
 import { validateSignIn } from "@/lib/auth-validation"
 
 export default function SignInPage() {
+  const router = useRouter()
+
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [rememberMe, setRememberMe] = useState(false)
@@ -33,15 +37,45 @@ export default function SignInPage() {
     if (submitting) return
 
     setFormError("")
+
     const fieldErrors = validateSignIn({ email, password })
     setErrors(fieldErrors)
+
     if (Object.keys(fieldErrors).length > 0) return
 
     setSubmitting(true)
+
     try {
-      await signIn({ email: email.trim(), password, rememberMe })
+      const result = await signIn.email({
+        email: email.trim(),
+        password,
+        rememberMe,
+      })
+
+      if (result?.error) {
+        throw new Error(result.error.message || "Unable to sign in.")
+      }
+
+      const role = result?.data?.user?.role
+
+      const dashboardRoutes = {
+        admin: "/dashboard/admin",
+        technician: "/dashboard/technician",
+        customer: "/dashboard/customer",
+      }
+
+      const destination = dashboardRoutes[role]
+
+      if (!destination) {
+        throw new Error("Unable to determine your account role.")
+      }
+
+      router.replace(destination)
+      router.refresh()
     } catch (error) {
-      setFormError(error.message ?? "Unable to sign in. Please try again.")
+      setFormError(
+        error.message ?? "Unable to sign in. Please try again."
+      )
     } finally {
       setSubmitting(false)
     }

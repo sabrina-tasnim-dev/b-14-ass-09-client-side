@@ -1,7 +1,20 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { CalendarX } from "lucide-react"
+import { AlertTriangle, CalendarX, Lock } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { BookingStatusBadge } from "@/components/dashboard/customer/StatusBadge"
 import { formatDate } from "@/lib/customer-dashboard"
+import { getRecentBookings } from "@/lib/admin-dashboard"
+import {
+  fetchAdminBookings,
+  isAuthError,
+  isForbiddenError,
+  toErrorMessage,
+} from "@/lib/admin-bookings"
+
+const RECENT_LIMIT = 5
 
 function BookingTable({ bookings }) {
   return (
@@ -87,6 +100,66 @@ function BookingCardList({ bookings }) {
   )
 }
 
+function BookingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 p-5" aria-busy="true">
+      {[0, 1, 2].map((row) => (
+        <span key={row} className="h-16 animate-pulse rounded-lg bg-surface" />
+      ))}
+    </div>
+  )
+}
+
+function BookingsError({ error, onRetry }) {
+  const signedOut = isAuthError(error)
+  const forbidden = isForbiddenError(error)
+
+  return (
+    <div className="px-6 py-10 text-center" role="alert">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <AlertTriangle className="size-6" aria-hidden="true" />
+      </span>
+      <h3 className="mt-4 text-sm font-semibold text-navy">
+        {signedOut
+          ? "Please sign in to view recent bookings"
+          : forbidden
+            ? "Administrator access required"
+            : "We couldn't load the recent bookings"}
+      </h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-ash">
+        {signedOut
+          ? "Your session has expired. Sign in again to see platform bookings."
+          : forbidden
+            ? "This section is only available to FixMate administrators."
+            : toErrorMessage(
+                error,
+                "Something went wrong while fetching the latest bookings. Please try again."
+              )}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+        <Button
+          type="button"
+          onClick={onRetry}
+          className="bg-teal text-white hover:bg-teal-hover"
+        >
+          Try Again
+        </Button>
+        {signedOut ? (
+          <Button
+            type="button"
+            render={<Link href="/sign-in" />}
+            nativeButton={false}
+            variant="outline"
+            className="border-line bg-white text-navy hover:bg-surface"
+          >
+            Sign In
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 function EmptyBookings() {
   return (
     <div className="px-6 py-10 text-center">
@@ -101,7 +174,43 @@ function EmptyBookings() {
   )
 }
 
-export default function AdminRecentBookings({ bookings }) {
+// Latest bookings across the platform for the admin overview, loaded from
+// GET /api/admin/bookings. The section renders its own skeleton, error with
+// retry and empty state so a slow or failing request never blanks the
+// dashboard.
+export default function AdminRecentBookings() {
+  const [bookings, setBookings] = useState([])
+  const [status, setStatus] = useState("loading")
+  const [error, setError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    fetchAdminBookings()
+      .then((list) => {
+        if (!active) return
+        setBookings(getRecentBookings(list, RECENT_LIMIT))
+        setError(null)
+        setStatus("ready")
+      })
+      .catch((caught) => {
+        if (!active) return
+        setError(caught)
+        setStatus("error")
+      })
+
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
+
+  function handleRetry() {
+    setError(null)
+    setStatus("loading")
+    setReloadKey((key) => key + 1)
+  }
+
   return (
     <section
       className="rounded-xl border border-line bg-white shadow-[0_1px_3px_rgba(36,59,83,0.06)]"
@@ -122,7 +231,11 @@ export default function AdminRecentBookings({ bookings }) {
         </Link>
       </div>
 
-      {bookings.length === 0 ? (
+      {status === "loading" ? (
+        <BookingsSkeleton />
+      ) : status === "error" ? (
+        <BookingsError error={error} onRetry={handleRetry} />
+      ) : bookings.length === 0 ? (
         <EmptyBookings />
       ) : (
         <>
