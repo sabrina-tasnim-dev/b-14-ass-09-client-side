@@ -1,4 +1,3 @@
-
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
@@ -8,7 +7,7 @@ import { APIError } from "better-auth/api";
 const uri = process.env.MONGODB_URI;
 
 if (!uri) {
-  throw new Error("Missing MONGO_URI environment variable");
+  throw new Error("MONGODB_URI is missing");
 }
 
 const client = new MongoClient(uri, {
@@ -16,18 +15,14 @@ const client = new MongoClient(uri, {
 });
 
 const clientPromise = client.connect();
-
 const db = (await clientPromise).db("fixmate");
 
-
 export const auth = betterAuth({
-  // baseURL: process.env.BETTER_AUTH_URL,
-  // secret: process.env.BETTER_AUTH_SECRET,
-  // plugins: [jwt()],
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+  plugins: [jwt()],
 
-  database: mongodbAdapter(db, {
-    client,
-  }),
+  database: mongodbAdapter(db, { client }),
 
   emailAndPassword: {
     enabled: true,
@@ -41,20 +36,12 @@ export const auth = betterAuth({
         defaultValue: "customer",
         input: true,
       },
-      phone: {
-        type: "string",
-        required: false,
-      },
-      area: {
-        type: "string",
-        required: false,
-      },
-      bio: {
-        type: "string",
-        required: false,
-      },
+      phone: { type: "string", required: false },
+      area: { type: "string", required: false },
+      bio: { type: "string", required: false },
     },
   },
+
   databaseHooks: {
     user: {
       create: {
@@ -67,12 +54,7 @@ export const auth = betterAuth({
             });
           }
 
-          return {
-            data: {
-              ...user,
-              role,
-            },
-          };
+          return { data: { ...user, role } };
         },
       },
       update: {

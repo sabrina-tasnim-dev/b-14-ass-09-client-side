@@ -1,36 +1,9 @@
-
 import { createAuthClient } from "better-auth/react";
-import {
-  jwtClient,
-  inferAdditionalFields,
-} from "better-auth/client/plugins";
+import { jwtClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
-  baseURL:
-    process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:3000",
-
-  plugins: [
-    // jwtClient(),
-    inferAdditionalFields({
-      user: {
-        role: {
-          type: "string",
-        },
-        phone: {
-          type: "string",
-          required: false,
-        },
-        area: {
-          type: "string",
-          required: false,
-        },
-        bio: {
-          type: "string",
-          required: false,
-        },
-      },
-    }),
-  ],
+  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+  plugins: [jwtClient()],
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;
