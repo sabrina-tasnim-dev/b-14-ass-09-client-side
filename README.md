@@ -6,8 +6,8 @@ FixMate is a full-stack, role-based device and home appliance repair service boo
 
 - **Live Website:** https://b-14-ass-09-client-side.vercel.app
 - **Backend API:** https://b-14-ass-09-server-side.vercel.app
-- **Client Repository:** [Add Client GitHub Repository URL]
-- **Server Repository:** [Add Server GitHub Repository URL]
+- **Client Repository:** [https://github.com/sabrina-tasnim-dev/b-14-ass-09-client-side]
+- **Server Repository:** [https://github.com/sabrina-tasnim-dev/b-14-ass-09-server-side]
 
 ## Admin Demo Credentials
 
